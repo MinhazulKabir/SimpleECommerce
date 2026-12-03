@@ -1,0 +1,49 @@
+<div class="toolbar-card">
+    <form method="get" class="toolbar-row">
+        <div class="toolbar-filters">
+            <div class="filter-field filter-search">
+                <label for="toolbar-search">Search</label>
+                <input
+                    id="toolbar-search"
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="{{ search_placeholder }}"
+                    class="form-input"
+                >
+            </div>
+
+            {% for filter in filter_controls %}
+            <div class="filter-field">
+                <label for="filter-{{ filter.param }}">{{ filter.label }}</label>
+                <select id="filter-{{ filter.param }}" name="{{ filter.param }}" class="form-select">
+                    <option value="">All</option>
+                    {% for val, label in filter.choices %}
+                    <option value="{{ val }}" {% if filter.current == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+
+            {% if sort_choices %}
+            <div class="filter-field">
+                <label for="toolbar-sort">Sort By</label>
+                <select id="toolbar-sort" name="sort" class="form-select">
+                    {% for key, label in sort_choices %}
+                    <option value="{{ key }}" {% if current_sort == key %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-secondary">Apply</button>
+            {% if has_active_filters %}
+            <a href="?" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </div>
+
+        {% if create_url_name %}
+        <a href="{% url create_url_name %}" class="btn btn-primary">+ {{ create_label }}</a>
+        {% endif %}
+    </form>
+</div>

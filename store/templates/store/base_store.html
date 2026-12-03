@@ -1,0 +1,131 @@
+{% extends "panel/base.html" %}
+{% load panel_tags %}
+
+{% block title %}{% block store_title %}AuroraStore | Online Shopping{% endblock %}{% endblock %}
+
+{% block body %}
+<header class="store-header">
+    <div class="store-header-inner">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button id="store-menu-btn" class="menu-btn" type="button" aria-label="Open menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <line x1="3" y1="12" x2="21" y2="12"/>
+                    <line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+            </button>
+            <a href="{% url 'store:home' %}" class="store-brand">
+                <span class="brand-mark">AS</span>
+                <span>
+                    AuroraStore
+                    <small>Online Shop</small>
+                </span>
+            </a>
+        </div>
+
+        <nav class="store-nav" aria-label="Store Navigation">
+            <a href="{% url 'store:home' %}" class="store-nav-link {% if request.resolver_match.url_name == 'home' and active_filter == 'all' and not active_category %}is-active{% endif %}">Home</a>
+            <a href="{% url 'store:home' %}?filter=in_stock#catalog" class="store-nav-link {% if active_filter == 'in_stock' %}is-active{% endif %}">In Stock</a>
+            <a href="{% url 'store:home' %}?filter=special_discount#catalog" class="store-nav-link {% if active_filter == 'special_discount' %}is-active{% endif %}">Special Deals</a>
+
+            <div class="nav-dropdown">
+                <a href="{% url 'store:home' %}#catalog" class="store-nav-link {% if active_category %}is-active{% endif %}">
+                    Categories &#9662;
+                </a>
+                <div class="nav-dropdown-menu">
+                    <a href="{% url 'store:home' %}#catalog" class="nav-dropdown-item">All Categories</a>
+                    {% for cat in header_categories %}
+                    <a href="{% url 'store:home' %}?category={{ cat.slug }}#catalog" class="nav-dropdown-item">{{ cat.name }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if request.user.is_authenticated %}
+            <a href="{% url 'store:my-orders' %}" class="store-nav-link {% if request.resolver_match.url_name == 'my-orders' %}is-active{% endif %}">My Orders</a>
+            <a href="{% url 'store:profile' %}" class="store-nav-link {% if request.resolver_match.url_name == 'profile' %}is-active{% endif %}">My Profile</a>
+            {% endif %}
+
+            {% if request.user.is_authenticated and request.user.is_staff %}
+            <a href="{% url 'panel:dashboard' %}" class="store-nav-link">Admin Panel</a>
+            {% endif %}
+        </nav>
+
+        <div class="store-actions">
+            {% if request.user.is_authenticated %}
+                <a href="{% url 'store:wishlist' %}" class="btn btn-secondary btn-sm" title="Saved Wishlist">
+                    <span style="color: var(--danger);">&#9829;</span>
+                    <span class="count-pill count-pill-heart" data-wishlist-count>{{ wishlist_count|default:0 }}</span>
+                </a>
+
+                {% if cart_lines is not None %}
+                <button type="button" class="btn btn-secondary btn-sm" data-open-cart>
+                    <span>Cart</span>
+                    <span class="count-pill" data-cart-count>{{ cart_count|default:0 }}</span>
+                </button>
+                {% else %}
+                <a href="{% url 'store:cart' %}" class="btn btn-secondary btn-sm">
+                    <span>Cart</span>
+                    <span class="count-pill" data-cart-count>{{ cart_count|default:0 }}</span>
+                </a>
+                {% endif %}
+
+                {% if request.user.is_staff %}
+                <a href="{% url 'panel:dashboard' %}" class="btn btn-primary btn-sm">Admin</a>
+                {% endif %}
+
+                <form method="post" action="{% url 'accounts:logout' %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-sm" data-open-auth="login">Login</a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm" data-open-auth="register">Register</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="store-mobile-menu" class="mobile-store-menu">
+        <a href="{% url 'store:home' %}" class="store-nav-link">Home</a>
+        <a href="{% url 'store:home' %}?filter=in_stock#catalog" class="store-nav-link">In Stock Only</a>
+        <a href="{% url 'store:home' %}?filter=special_discount#catalog" class="store-nav-link">Special Discount</a>
+        {% for cat in header_categories %}
+        <a href="{% url 'store:home' %}?category={{ cat.slug }}#catalog" class="store-nav-link">&bull; {{ cat.name }}</a>
+        {% endfor %}
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'store:wishlist' %}" class="store-nav-link">Wishlist ({{ wishlist_count|default:0 }})</a>
+        <a href="{% url 'store:cart' %}" class="store-nav-link">My Cart ({{ cart_count|default:0 }})</a>
+        <a href="{% url 'store:my-orders' %}" class="store-nav-link">My Orders</a>
+        <a href="{% url 'store:profile' %}" class="store-nav-link">My Profile</a>
+            {% if request.user.is_staff %}
+            <a href="{% url 'panel:dashboard' %}" class="store-nav-link">Admin Panel</a>
+            {% endif %}
+        {% else %}
+        <a href="{% url 'accounts:login' %}" class="store-nav-link">Login</a>
+        <a href="{% url 'accounts:register' %}" class="store-nav-link">Register Customer Account</a>
+        {% endif %}
+    </div>
+</header>
+
+<main class="store-container">
+    <div id="live-toast-stack" class="messages-stack">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" data-alert-close aria-label="Dismiss">&times;</button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    {% block store_content %}{% endblock %}
+</main>
+
+<footer class="store-footer">
+    AuroraStore &bull; Online Shopping &amp; Order Management
+</footer>
+
+{% block store_overlays %}
+{% include "store/includes/cart_drawer.html" %}
+{% endblock %}
+{% endblock %}

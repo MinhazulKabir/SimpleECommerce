@@ -1,0 +1,65 @@
+{% extends "store/base_store.html" %}
+{% load panel_tags %}
+
+{% block store_title %}My Orders | AuroraStore{% endblock %}
+
+{% block store_content %}
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+    <div>
+        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 800;">My Orders</h1>
+        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.9rem;">
+            Track your orders, print receipts, or download PDF invoices.
+        </p>
+    </div>
+    <a href="{% url 'store:home' %}#catalog" class="btn btn-primary">+ Order More Products</a>
+</div>
+
+<section class="table-card">
+    {% if orders %}
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th class="text-right">Total</th>
+                <th>Date</th>
+                <th class="text-right">Invoice</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td data-label="Order #">
+                    <a href="{% url 'store:order-receipt' order.pk %}" class="cell-primary">{{ order.order_number }}</a>
+                </td>
+                <td data-label="Items">{{ order.item_count }} item{{ order.item_count|pluralize }}</td>
+                <td data-label="Status">
+                    <span class="badge {{ order.status|badge_class }}">{{ order.get_status_display }}</span>
+                </td>
+                <td data-label="Payment">
+                    <span class="badge {{ order.payment_status|badge_class }}">{{ order.get_payment_status_display }}</span>
+                </td>
+                <td data-label="Total" class="text-right"><strong>{{ order.total_amount|currency }}</strong></td>
+                <td data-label="Date">{{ order.created_at|date:"M d, Y" }}</td>
+                <td data-label="Invoice" class="cell-actions">
+                    <div class="row-actions">
+                        <a href="{% url 'store:order-receipt' order.pk %}" class="btn btn-secondary btn-sm">View / Print</a>
+                        <a href="{% url 'store:order-pdf' order.pk %}" class="btn btn-primary btn-sm">PDF</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include "panel/includes/pagination.html" %}
+    {% else %}
+    <div class="empty-state">
+        <h3>You have not placed any orders yet</h3>
+        <p>Add products to your cart on the storefront to place your first order.</p>
+        <a href="{% url 'store:home' %}#catalog" class="btn btn-primary">Explore Storefront</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

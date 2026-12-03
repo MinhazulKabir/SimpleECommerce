@@ -1,0 +1,212 @@
+{% extends "panel/base.html" %}
+
+{% block title %}{{ page_title|default:"Admin Panel" }} | AuroraStore Admin{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="admin-sidebar" class="sidebar" aria-label="Admin Navigation">
+        <div class="sidebar-header">
+            <a href="{% url 'panel:dashboard' %}" class="sidebar-brand" style="text-decoration: none;">
+                <span class="brand-mark">AS</span>
+                <span>
+                    AuroraStore
+                    <small>Admin Control Center</small>
+                </span>
+            </a>
+            <button id="sidebar-close-btn" class="sidebar-close" type="button" aria-label="Close navigation">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Overview</div>
+            <a href="{% url 'panel:dashboard' %}" class="nav-link {% if active_nav == 'dashboard' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1"/>
+                    </svg>
+                    Dashboard
+                </span>
+            </a>
+
+            <div class="nav-section-label">Models</div>
+            <a href="{% url 'panel:order-list' %}" class="nav-link {% if active_nav == 'orders' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <path d="M16 10a4 4 0 0 1-8 0"/>
+                    </svg>
+                    Orders
+                </span>
+                {% if nav_pending_orders %}
+                <span class="nav-badge nav-badge-warn" title="Pending orders">{{ nav_pending_orders }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'panel:product-list' %}" class="nav-link {% if active_nav == 'products' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                        <line x1="12" y1="22.08" x2="12" y2="12"/>
+                    </svg>
+                    Products
+                </span>
+                {% if nav_low_stock %}
+                <span class="nav-badge nav-badge-warn" title="Low or out of stock">{{ nav_low_stock }}</span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'panel:category-list' %}" class="nav-link {% if active_nav == 'categories' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    Categories
+                </span>
+            </a>
+
+            <a href="{% url 'panel:customer-list' %}" class="nav-link {% if active_nav == 'customers' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    Customers
+                </span>
+            </a>
+
+            <a href="{% url 'panel:coupon-list' %}" class="nav-link {% if active_nav == 'coupons' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                        <line x1="7" y1="7" x2="7.01" y2="7"/>
+                    </svg>
+                    Coupons
+                </span>
+            </a>
+
+            <a href="{% url 'panel:courier-settings' %}" class="nav-link {% if active_nav == 'courier' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="1" y="3" width="15" height="13"/>
+                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+                        <circle cx="5.5" cy="18.5" r="2.5"/>
+                        <circle cx="18.5" cy="18.5" r="2.5"/>
+                    </svg>
+                    Courier Charges
+                </span>
+            </a>
+
+            {% if request.user.is_superuser or request.user.role == 'admin' %}
+            <div class="nav-section-label">System</div>
+            <a href="{% url 'panel:user-list' %}" class="nav-link {% if active_nav == 'users' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    Users &amp; Roles
+                </span>
+            </a>
+            {% endif %}
+
+            <a href="{% url 'panel:profile' %}" class="nav-link {% if active_nav == 'profile' %}is-active{% endif %}">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    My Profile
+                </span>
+            </a>
+
+            <div class="nav-section-label">Storefront</div>
+            <a href="{% url 'store:home' %}" class="nav-link">
+                <span class="nav-link-main">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                        <polyline points="9 22 9 12 15 12 15 22"/>
+                    </svg>
+                    View Live Shop
+                </span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="user-avatar">{{ request.user.initials }}</div>
+                <div class="user-meta">
+                    <div class="user-name">{{ request.user.get_full_name }}</div>
+                    <div class="user-role">{{ request.user.email }}</div>
+                </div>
+            </div>
+            <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-sidebar-logout">Sign Out</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button id="sidebar-open-btn" class="menu-btn" type="button" aria-label="Open menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+                <div class="page-heading">
+                    <h1>{{ page_title|default:"Admin Panel" }}</h1>
+                    {% if page_subtitle %}
+                    <p>{{ page_subtitle }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <a href="{% url 'store:home' %}" class="btn btn-storefront btn-sm" title="Browse live customer storefront">
+                    <span class="storefront-dot" aria-hidden="true"></span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 9l1-5h16l1 5"/>
+                        <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/>
+                        <path d="M9 20v-6h6v6"/>
+                    </svg>
+                    <span>Visit Storefront</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path d="M7 17L17 7"/>
+                        <path d="M8 7h9v9"/>
+                    </svg>
+                </a>
+                <a href="{% url 'panel:order-create' %}" class="btn btn-primary btn-sm">+ New Order</a>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% if messages %}
+            <div class="messages-stack">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                    <span>{{ message }}</span>
+                    <button type="button" class="alert-close" data-alert-close aria-label="Dismiss">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

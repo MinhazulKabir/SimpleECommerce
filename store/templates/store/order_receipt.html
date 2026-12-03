@@ -1,0 +1,128 @@
+{% extends "store/base_store.html" %}
+{% load panel_tags %}
+
+{% block store_title %}Invoice {{ order.order_number }} | AuroraStore{% endblock %}
+
+{% block store_content %}
+<div class="no-print" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+        <a href="{% url 'store:my-orders' %}" class="btn btn-secondary">&larr; My Orders</a>
+        <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary">Shop More</a>
+        {% if request.user.is_staff %}
+        <a href="{% url 'panel:order-detail' order.pk %}" class="btn btn-secondary">Admin View</a>
+        {% endif %}
+    </div>
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary" data-print-invoice>Print Invoice</button>
+        <a href="{% url 'store:order-pdf' order.pk %}" class="btn btn-primary">Download PDF</a>
+    </div>
+</div>
+
+<article class="invoice-sheet">
+    <div class="invoice-banner">
+        <div>
+            <h1 style="margin: 0; font-size: 1.45rem; font-weight: 900;">AuroraStore Invoice</h1>
+            <p style="margin: 0.2rem 0 0; opacity: 0.92; font-size: 0.9rem;">Official Order Receipt</p>
+        </div>
+        <div style="text-align: right;">
+            <div style="font-size: 1.15rem; font-weight: 800;">{{ order.order_number }}</div>
+            <div style="font-size: 0.85rem; opacity: 0.9;">{{ order.created_at|date:"M d, Y h:i A" }}</div>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="detail-grid">
+            <div class="detail-stat">
+                <div class="detail-stat-label">Customer</div>
+                <div class="detail-stat-value">{{ order.customer.full_name }}</div>
+                <span class="cell-sub">{{ order.customer.email }}</span>
+                {% if order.shipping_phone or order.customer.phone %}
+                <span class="cell-sub">{{ order.shipping_phone|default:order.customer.phone }}</span>
+                {% endif %}
+            </div>
+
+            <div class="detail-stat">
+                <div class="detail-stat-label">Delivery Location</div>
+                <div class="detail-stat-value" style="font-size: 0.96rem;">
+                    {{ order.shipping_city|default:order.customer.city|default:"Standard Delivery" }} ({{ order.get_delivery_zone_display }})
+                </div>
+                <span class="cell-sub">{{ order.shipping_address|default:order.customer.address|default:"No street address specified" }}</span>
+            </div>
+
+            <div class="detail-stat">
+                <div class="detail-stat-label">Status</div>
+                <div class="detail-stat-value" style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                    <span class="badge {{ order.status|badge_class }}">{{ order.get_status_display }}</span>
+                    <span class="badge {{ order.payment_status|badge_class }}">{{ order.get_payment_status_display }}</span>
+                </div>
+            </div>
+
+            <div class="detail-stat">
+                <div class="detail-stat-label">Grand Total</div>
+                <div class="detail-stat-value" style="font-size: 1.35rem; color: var(--accent);">
+                    {{ order.total_amount|currency }}
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card" style="box-shadow: none; border: 1px solid var(--border);">
+            <table class="responsive-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Line Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items.all %}
+                    <tr>
+                        <td data-label="Product">
+                            <span class="cell-primary">{{ item.product.name }}</span>
+                            <span class="cell-sub">
+                                {{ item.product.category.name }}
+                                {% if item.selected_size %}&bull; Size: {{ item.selected_size }}{% endif %}
+                            </span>
+                        </td>
+                        <td data-label="SKU"><code>{{ item.product.sku }}</code></td>
+                        <td data-label="Unit Price" class="text-right">{{ item.unit_price|currency }}</td>
+                        <td data-label="Qty" class="text-right">{{ item.quantity }}</td>
+                        <td data-label="Line Total" class="text-right"><strong>{{ item.line_total|currency }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="checkout-summary-box" style="margin-top: 1.15rem; max-width: 380px; margin-left: auto;">
+            <div class="summary-row">
+                <span>Items Subtotal</span>
+                <strong>{{ order.subtotal_amount|default:order.total_amount|currency }}</strong>
+            </div>
+            {% if order.discount_amount > 0 %}
+            <div class="summary-row" style="color: var(--success);">
+                <span>Coupon Discount {% if order.coupon_code %}({{ order.coupon_code }}){% endif %}</span>
+                <strong>-{{ order.discount_amount|currency }}</strong>
+            </div>
+            {% endif %}
+            <div class="summary-row">
+                <span>Courier Charge ({{ order.get_delivery_zone_display }})</span>
+                <strong>{{ order.courier_charge|currency }}</strong>
+            </div>
+            <div class="summary-row summary-row-total">
+                <span>Grand Total</span>
+                <span style="color: var(--accent);">{{ order.total_amount|currency }}</span>
+            </div>
+        </div>
+
+        {% if order.notes %}
+        <div class="detail-stat" style="margin-top: 1.15rem;">
+            <div class="detail-stat-label">Order Notes</div>
+            <div style="margin-top: 0.25rem; font-size: 0.92rem;">{{ order.notes|linebreaksbr }}</div>
+        </div>
+        {% endif %}
+    </div>
+</article>
+{% endblock %}

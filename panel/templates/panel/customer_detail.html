@@ -1,0 +1,101 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1.25rem;">
+    <div class="card-header">
+        <h2>{{ customer.full_name }}</h2>
+        <div class="row-actions">
+            <a href="{% url 'panel:customer-list' %}" class="btn btn-secondary btn-sm">&larr; Customers</a>
+            <a href="{% url 'panel:customer-update' customer.pk %}" class="btn btn-primary btn-sm">Edit</a>
+            <a href="{% url 'panel:customer-delete' customer.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="detail-grid">
+            <div class="detail-stat">
+                <div class="detail-stat-label">Email</div>
+                <div class="detail-stat-value" style="font-size: 0.95rem;">{{ customer.email }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Phone</div>
+                <div class="detail-stat-value" style="font-size: 0.95rem;">{{ customer.phone|default:"—" }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">City</div>
+                <div class="detail-stat-value" style="font-size: 0.95rem;">{{ customer.city|default:"—" }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Joined Date</div>
+                <div class="detail-stat-value" style="font-size: 0.95rem;">{{ customer.created_at|date:"M d, Y" }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Total Orders</div>
+                <div class="detail-stat-value">{{ customer_summary.total_orders }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Lifetime Spend</div>
+                <div class="detail-stat-value">{{ customer_summary.lifetime_spend|currency }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Account Status</div>
+                <div class="detail-stat-value">
+                    {% if customer.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-neutral">Inactive</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+            <strong>Address:</strong> {{ customer.address|default:"No address saved." }}
+        </div>
+    </div>
+</div>
+
+<section class="table-card">
+    <div class="card-header">
+        <h3>Order History</h3>
+        <a href="{% url 'panel:order-create' %}" class="btn btn-primary btn-sm">+ New Order</a>
+    </div>
+    {% if customer_orders %}
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th class="text-right">Total</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in customer_orders %}
+            <tr>
+                <td data-label="Order #">
+                    <a href="{% url 'panel:order-detail' order.pk %}" class="cell-primary">{{ order.order_number }}</a>
+                </td>
+                <td data-label="Items">{{ order.item_count }}</td>
+                <td data-label="Status">
+                    <span class="badge {{ order.status|badge_class }}">{{ order.get_status_display }}</span>
+                </td>
+                <td data-label="Payment">
+                    <span class="badge {{ order.payment_status|badge_class }}">{{ order.get_payment_status_display }}</span>
+                </td>
+                <td data-label="Total" class="text-right"><strong>{{ order.total_amount|currency }}</strong></td>
+                <td data-label="Date">{{ order.created_at|date:"M d, Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>No orders placed yet</h3>
+        <p>This customer has not placed any orders.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

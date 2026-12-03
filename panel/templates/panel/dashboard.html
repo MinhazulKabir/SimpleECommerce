@@ -1,0 +1,200 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="Key Performance Indicators">
+    <article class="kpi-card">
+        <span class="kpi-label">Paid Revenue</span>
+        <span class="kpi-value">{{ order_stats.paid_revenue|currency }}</span>
+        <span class="kpi-meta">{{ order_stats.active_pipeline|currency }} active order pipeline</span>
+        <div class="kpi-pill-list">
+            <a href="{% url 'panel:order-list' %}?payment_status=paid" class="kpi-pill kpi-pill-success">View Paid Orders</a>
+        </div>
+    </article>
+
+    <article class="kpi-card">
+        <span class="kpi-label">Orders by Status</span>
+        <span class="kpi-value">{{ order_stats.total_orders }} <small class="kpi-value-sub">total</small></span>
+        <div class="kpi-pill-list">
+            <a href="{% url 'panel:order-list' %}?status=pending" class="kpi-pill kpi-pill-warning">Pending: <strong>{{ order_stats.pending_orders }}</strong></a>
+            <a href="{% url 'panel:order-list' %}?status=processing" class="kpi-pill kpi-pill-info">Processing: <strong>{{ order_stats.processing_orders }}</strong></a>
+            <a href="{% url 'panel:order-list' %}?status=shipped" class="kpi-pill kpi-pill-primary">Shipped: <strong>{{ order_stats.shipped_orders }}</strong></a>
+            <a href="{% url 'panel:order-list' %}?status=delivered" class="kpi-pill kpi-pill-success">Delivered: <strong>{{ order_stats.delivered_orders }}</strong></a>
+            <a href="{% url 'panel:order-list' %}?status=cancelled" class="kpi-pill kpi-pill-danger">Cancelled: <strong>{{ order_stats.cancelled_orders }}</strong></a>
+        </div>
+    </article>
+
+    <article class="kpi-card">
+        <span class="kpi-label">Users &amp; Roles</span>
+        <span class="kpi-value">{{ user_role_stats.total_users }} <small class="kpi-value-sub">accounts</small></span>
+        <div class="kpi-pill-list">
+            <a href="{% url 'panel:user-list' %}?role=admin" class="kpi-pill kpi-pill-primary">Admin: <strong>{{ user_role_stats.admin_count }}</strong></a>
+            <a href="{% url 'panel:user-list' %}?role=manager" class="kpi-pill kpi-pill-info">Manager: <strong>{{ user_role_stats.manager_count }}</strong></a>
+            <a href="{% url 'panel:user-list' %}?role=staff" class="kpi-pill kpi-pill-neutral">Staff: <strong>{{ user_role_stats.staff_count }}</strong></a>
+            <a href="{% url 'panel:customer-list' %}" class="kpi-pill kpi-pill-success">Customer: <strong>{{ user_role_stats.customer_count }}</strong></a>
+        </div>
+    </article>
+
+    <article class="kpi-card">
+        <span class="kpi-label">Unsold Inventory</span>
+        <span class="kpi-value">{{ product_stats.unsold_value|currency }}</span>
+        <span class="kpi-meta"><strong>{{ product_stats.unsold_units }}</strong> unsold unit{{ product_stats.unsold_units|pluralize }} across <strong>{{ product_stats.unsold_product_count }}</strong> product{{ product_stats.unsold_product_count|pluralize }}</span>
+        <div class="kpi-pill-list">
+            <a href="{% url 'panel:product-list' %}?stock=low" class="kpi-pill kpi-pill-warning">Low Stock: <strong>{{ product_stats.low_stock_count }}</strong></a>
+            <a href="{% url 'panel:product-list' %}?stock=out" class="kpi-pill kpi-pill-danger">Out: <strong>{{ product_stats.out_of_stock_count }}</strong></a>
+        </div>
+    </article>
+</section>
+
+<div class="dashboard-grid">
+    <div class="stack-col">
+        <section class="card">
+            <div class="card-header">
+                <h2>Recent Orders</h2>
+                <a href="{% url 'panel:order-list' %}" class="btn btn-secondary btn-sm">View All</a>
+            </div>
+            {% if recent_orders %}
+            <table class="responsive-table">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr>
+                        <td data-label="Order">
+                            <a href="{% url 'panel:order-detail' order.pk %}" class="cell-primary">{{ order.order_number }}</a>
+                            <span class="cell-sub">{{ order.item_count }} item{{ order.item_count|pluralize }} &bull; {{ order.created_at|date:"M d, Y" }}</span>
+                        </td>
+                        <td data-label="Customer">
+                            <span class="cell-primary">{{ order.customer.full_name }}</span>
+                            <span class="cell-sub">{{ order.customer.city|default:order.customer.email }}</span>
+                        </td>
+                        <td data-label="Status">
+                            <span class="badge {{ order.status|badge_class }}">{{ order.get_status_display }}</span>
+                        </td>
+                        <td data-label="Payment">
+                            <span class="badge {{ order.payment_status|badge_class }}">{{ order.get_payment_status_display }}</span>
+                        </td>
+                        <td data-label="Total" class="text-right">
+                            <strong>{{ order.total_amount|currency }}</strong>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <h3>No orders yet</h3>
+                <p>Create your first order to start tracking revenue.</p>
+                <a href="{% url 'panel:order-create' %}" class="btn btn-primary btn-sm">+ New Order</a>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2>Recently Sold Products</h2>
+                <a href="{% url 'panel:order-list' %}" class="btn btn-secondary btn-sm">Sales Log</a>
+            </div>
+            {% if recently_sold_items %}
+            <div class="compact-list">
+                {% for item in recently_sold_items %}
+                <div class="compact-row">
+                    <div class="recent-sale-lead">
+                        {% if item.product.image %}
+                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="admin-thumb">
+                        {% else %}
+                        <div class="admin-thumb recent-sale-thumb-empty" aria-hidden="true">{{ item.product.name|slice:":1"|upper }}</div>
+                        {% endif %}
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                                <a href="{% url 'panel:product-detail' item.product.pk %}" class="compact-title">{{ item.product.name }}</a>
+                                {% if item.selected_size %}
+                                <span class="badge badge-neutral">{{ item.selected_size }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="compact-sub">
+                                <a href="{% url 'panel:order-detail' item.order.pk %}">{{ item.order.order_number }}</a>
+                                &bull; {{ item.order.customer.full_name }}
+                                &bull; {{ item.order.created_at|date:"M d, h:i A" }}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="text-align: right; flex-shrink: 0;">
+                        <span class="badge badge-info">{{ item.quantity }} sold</span>
+                        <div style="font-weight: 700; margin-top: 0.25rem; font-size: 0.9rem;">{{ item.line_total|currency }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card-body">
+                <p style="margin: 0; color: var(--text-muted);">No recently sold products yet.</p>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="stack-col">
+        <section class="card">
+            <div class="card-header">
+                <h2>Low Stock Alerts</h2>
+                <a href="{% url 'panel:product-list' %}?sort=stock_asc" class="btn btn-secondary btn-sm">Manage</a>
+            </div>
+            {% if low_stock_products %}
+            <div class="compact-list">
+                {% for product in low_stock_products %}
+                <div class="compact-row">
+                    <div>
+                        <a href="{% url 'panel:product-detail' product.pk %}" class="compact-title">{{ product.name }}</a>
+                        <div class="compact-sub">{{ product.sku }} &bull; {{ product.category.name }}</div>
+                    </div>
+                    {% if product.is_out_of_stock %}
+                    <span class="badge badge-danger">Out (0)</span>
+                    {% else %}
+                    <span class="badge badge-warning">{{ product.stock }} left</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="card-body">
+                <p style="margin: 0; color: var(--text-muted);">All products are above their low-stock threshold.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2>Categories</h2>
+                <a href="{% url 'panel:category-list' %}" class="btn btn-secondary btn-sm">Browse</a>
+            </div>
+            <div class="card-body">
+                {% if category_breakdown %}
+                <div class="progress-list">
+                    {% for cat in category_breakdown %}
+                    <div>
+                        <div class="progress-item-head">
+                            <span>{{ cat.name }}</span>
+                            <span>{{ cat.product_total }} item{{ cat.product_total|pluralize }}</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: {{ cat.bar_percent }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p style="margin: 0; color: var(--text-muted);">No active categories found.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

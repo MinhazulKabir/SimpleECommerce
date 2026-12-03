@@ -1,0 +1,68 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+{% include "panel/includes/list_toolbar.html" %}
+
+<section class="table-card">
+    <div class="table-meta">
+        <span>Showing <strong>{{ orders|length }}</strong> of <strong>{{ total_results }}</strong> orders</span>
+    </div>
+
+    {% if orders %}
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th class="text-right">Total</th>
+                <th>Created</th>
+                <th class="text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td data-label="Order #">
+                    <a href="{% url 'panel:order-detail' order.pk %}" class="cell-primary">{{ order.order_number }}</a>
+                    {% if order.created_by %}
+                    <span class="cell-sub">By {{ order.created_by.get_short_name }}</span>
+                    {% endif %}
+                </td>
+                <td data-label="Customer">
+                    <a href="{% url 'panel:customer-detail' order.customer.pk %}" class="cell-primary">{{ order.customer.full_name }}</a>
+                    <span class="cell-sub">{{ order.customer.email }}</span>
+                </td>
+                <td data-label="Items">{{ order.item_count }}</td>
+                <td data-label="Status">
+                    <span class="badge {{ order.status|badge_class }}">{{ order.get_status_display }}</span>
+                </td>
+                <td data-label="Payment">
+                    <span class="badge {{ order.payment_status|badge_class }}">{{ order.get_payment_status_display }}</span>
+                </td>
+                <td data-label="Total" class="text-right"><strong>{{ order.total_amount|currency }}</strong></td>
+                <td data-label="Created">{{ order.created_at|date:"M d, Y" }}</td>
+                <td data-label="Actions" class="cell-actions">
+                    <div class="row-actions">
+                        <a href="{% url 'panel:order-detail' order.pk %}" class="btn btn-secondary btn-sm">View</a>
+                        <a href="{% url 'panel:order-update' order.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="{% url 'panel:order-delete' order.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include "panel/includes/pagination.html" %}
+    {% else %}
+    <div class="empty-state">
+        <h3>No orders found</h3>
+        <p>Adjust your search filters or create a new customer order.</p>
+        <a href="{% url 'panel:order-create' %}" class="btn btn-primary">+ New Order</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

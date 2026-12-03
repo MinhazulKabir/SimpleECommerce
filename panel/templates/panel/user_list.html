@@ -1,0 +1,70 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+{% include "panel/includes/list_toolbar.html" %}
+
+<section class="table-card" data-datatable data-is-paginated="{% if is_paginated %}1{% else %}0{% endif %}">
+    {% include "panel/includes/datatable_meta.html" with shown_count=users|length record_label="staff users" export_name="users" %}
+
+    {% if users %}
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                {% include "panel/includes/sort_th.html" with label="User" asc="name" desc="-name" col_index="0" %}
+                <th>Phone</th>
+                {% include "panel/includes/sort_th.html" with label="Role" asc="role" desc="-role" col_index="2" %}
+                <th>Staff Access</th>
+                {% include "panel/includes/sort_th.html" with label="Status" asc="-active" desc="active" col_index="4" %}
+                {% include "panel/includes/sort_th.html" with label="Joined" asc="oldest" desc="newest" col_index="5" %}
+                <th class="text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for account in users %}
+            <tr>
+                <td data-label="User" data-sort-value="{{ account.full_name|default:account.email|lower }}">
+                    <span class="cell-primary">{{ account.full_name|default:account.email }}</span>
+                    <span class="cell-sub">{{ account.email }}</span>
+                </td>
+                <td data-label="Phone" data-sort-value="{{ account.phone }}">{{ account.phone|default:"—" }}</td>
+                <td data-label="Role" data-sort-value="{{ account.role }}">
+                    <span class="badge {{ account.role|badge_class }}">{{ account.get_role_display }}</span>
+                </td>
+                <td data-label="Staff Access">
+                    {% if account.is_staff %}
+                    <span class="badge badge-primary">Yes</span>
+                    {% else %}
+                    <span class="badge badge-neutral">No</span>
+                    {% endif %}
+                </td>
+                <td data-label="Status" data-sort-value="{% if account.is_active %}1{% else %}0{% endif %}">
+                    {% if account.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-danger">Disabled</span>
+                    {% endif %}
+                </td>
+                <td data-label="Joined" data-sort-value="{{ account.date_joined|date:'Y-m-d H:i:s' }}">{{ account.date_joined|date:"M d, Y" }}</td>
+                <td data-label="Actions" class="cell-actions">
+                    <div class="row-actions">
+                        <a href="{% url 'panel:user-update' account.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                        {% if account.pk != request.user.pk %}
+                        <a href="{% url 'panel:user-delete' account.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include "panel/includes/pagination.html" %}
+    {% else %}
+    <div class="empty-state">
+        <h3>No users found</h3>
+        <p>Add a staff or administrator account.</p>
+        <a href="{% url 'panel:user-create' %}" class="btn btn-primary">+ Add User</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+<div class="order-item-row {% if item_form.DELETE.value %}hidden{% endif %}">
+    {{ item_form.id }}
+    <div class="form-group">
+        <label class="form-label" for="{{ item_form.product.id_for_label }}">Product</label>
+        {{ item_form.product }}
+        {% for error in item_form.product.errors %}
+        <span class="form-error">{{ error }}</span>
+        {% endfor %}
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ item_form.selected_size.id_for_label }}">Size</label>
+        {{ item_form.selected_size }}
+        {% for error in item_form.selected_size.errors %}
+        <span class="form-error">{{ error }}</span>
+        {% endfor %}
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ item_form.quantity.id_for_label }}">Qty</label>
+        {{ item_form.quantity }}
+        {% for error in item_form.quantity.errors %}
+        <span class="form-error">{{ error }}</span>
+        {% endfor %}
+    </div>
+    <div class="form-group">
+        <label class="form-label" for="{{ item_form.unit_price.id_for_label }}">Unit Price</label>
+        {{ item_form.unit_price }}
+        {% for error in item_form.unit_price.errors %}
+        <span class="form-error">{{ error }}</span>
+        {% endfor %}
+    </div>
+    <div class="order-item-total">
+        <span class="cell-sub" style="margin-bottom: 0.15rem;">Line Total</span>
+        <span data-line-total>$0.00</span>
+    </div>
+    <div>
+        <span class="hidden">{{ item_form.DELETE }}</span>
+        <button type="button" class="btn btn-ghost-danger btn-sm" data-remove-item>Remove</button>
+    </div>
+</div>

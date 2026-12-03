@@ -1,0 +1,24 @@
+{% extends "panel/base_admin.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>{{ page_title }}</h2>
+        {% if back_url_name %}
+        <a href="{% url back_url_name %}" class="btn btn-secondary btn-sm">&larr; Back to List</a>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {% include "panel/includes/form_fields.html" %}
+            <div class="form-actions">
+                {% if back_url_name %}
+                <a href="{% url back_url_name %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">{{ submit_label|default:"Save" }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

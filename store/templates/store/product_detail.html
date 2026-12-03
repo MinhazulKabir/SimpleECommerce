@@ -1,0 +1,279 @@
+{% extends "store/base_store.html" %}
+{% load panel_tags %}
+
+{% block store_title %}{{ product.name }} | AuroraStore{% endblock %}
+
+{% block store_content %}
+<div style="margin-bottom: 1rem;">
+    <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary btn-sm">&larr; Back to Products</a>
+</div>
+
+<section class="card" style="padding: 1.5rem;" data-product-scope>
+    <div class="product-detail-layout">
+        <div class="product-detail-image-box" style="position: relative;">
+            {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}">
+            {% else %}
+            <div style="text-align: center; color: var(--text-muted);">
+                <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                </svg>
+                <div style="margin-top: 0.4rem; font-size: 0.85rem;">No product image uploaded</div>
+            </div>
+            {% endif %}
+
+            {% if product.has_special_discount %}
+            <span class="product-discount-badge">-{{ product.discount_label }}</span>
+            {% endif %}
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+                <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                    <span class="badge badge-primary">{{ product.category.name }}</span>
+                    {% if product.is_out_of_stock %}
+                    <span class="badge badge-danger">Stock Out</span>
+                    {% elif product.is_low_stock %}
+                    <span class="badge badge-warning">Stock Out Soon ({{ product.stock }} left)</span>
+                    {% else %}
+                    <span class="badge badge-success">In Stock ({{ product.stock }} available)</span>
+                    {% endif %}
+                </div>
+
+                {% if request.user.is_authenticated %}
+                <form method="post" action="{% url 'store:wishlist-toggle' product.pk %}" data-wishlist-form style="margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button
+                        type="submit"
+                        class="btn btn-secondary btn-sm {% if product.is_wishlisted %}is-active{% endif %}"
+                        data-wishlist-btn
+                    >
+                        <span data-heart-icon style="color: var(--danger); font-size: 1rem;">{% if product.is_wishlisted %}&#9829;{% else %}&#9825;{% endif %}</span>
+                        Wishlist
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <div>
+                <h1 style="margin: 0; font-size: 1.65rem; font-weight: 800;">{{ product.name }}</h1>
+                <span class="cell-sub">SKU: {{ product.sku }}</span>
+            </div>
+
+            <div class="rating-inline" style="font-size: 0.92rem;">
+                {% if product.review_count %}
+                <span class="star-fill" style="font-size: 1.1rem;">&#9733;</span>
+                <strong>{{ product.avg_rating|floatformat:1 }} / 5.0</strong>
+                <span>({{ product.review_count }} verified customer review{{ product.review_count|pluralize }})</span>
+                {% else %}
+                <span>No customer ratings yet</span>
+                {% endif %}
+            </div>
+
+            <div class="product-price-row">
+                <span class="product-price" style="font-size: 1.85rem;">{{ product.effective_price|currency }}</span>
+                {% if product.has_special_discount %}
+                <span class="product-old-price" style="font-size: 1.05rem;">{{ product.price|currency }}</span>
+                <span class="badge badge-danger">{{ product.discount_label }}</span>
+                {% endif %}
+            </div>
+
+            <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
+                {{ product.description|default:"No additional description available for this product."|linebreaksbr }}
+            </p>
+
+            {% if sanitized_details %}
+            <div class="card" style="padding: 1rem; background: var(--bg-muted); box-shadow: none;">
+                <h2 style="margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 700;">Product details</h2>
+                <div class="rich-content-box">{{ sanitized_details|safe }}</div>
+            </div>
+            {% endif %}
+
+            {% if product.size_list %}
+            <div>
+                <div class="form-label" style="margin-bottom: 0.45rem;">Select Size / Option</div>
+                <div class="size-picker" data-size-picker>
+                    {% for size in product.size_list %}
+                    <button
+                        type="button"
+                        class="size-chip {% if forloop.first %}is-selected{% endif %}"
+                        data-size-choice="{{ size }}"
+                        style="padding: 0.38rem 0.8rem; font-size: 0.88rem;"
+                    >
+                        {{ size }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="live-cart-status {% if not product.cart_qty %}hidden{% endif %}" data-product-cart-box="{{ product.pk }}">
+                <div class="live-cart-lines" data-cart-lines-list>
+                    {% for cline in product.cart_lines %}
+                    <div class="live-cart-size-row" data-cart-key="{{ cline.key }}">
+                        {% if cline.selected_size %}
+                        <span class="badge badge-neutral">Size {{ cline.selected_size }}</span>
+                        {% else %}
+                        <span class="cell-sub" style="margin: 0;">Qty</span>
+                        {% endif %}
+                        {% if request.user.is_authenticated and product.is_available %}
+                        <div class="inline-cart-stepper">
+                            <button
+                                type="button"
+                                class="qty-step-btn"
+                                data-inline-step="-1"
+                                data-cart-key="{{ cline.key }}"
+                                data-update-url="{% url 'store:cart-update' product.pk %}"
+                                aria-label="Decrease quantity in cart"
+                            >&minus;</button>
+                            <span class="qty-step-val">{{ cline.quantity }}</span>
+                            <button
+                                type="button"
+                                class="qty-step-btn"
+                                data-inline-step="1"
+                                data-cart-key="{{ cline.key }}"
+                                data-update-url="{% url 'store:cart-update' product.pk %}"
+                                aria-label="Increase quantity in cart"
+                            >+</button>
+                        </div>
+                        {% else %}
+                        <strong>&times; {{ cline.quantity }}</strong>
+                        {% endif %}
+                        <strong>{{ cline.line_total|currency }}</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="live-cart-summary-row">
+                    <span>In Cart: <strong data-cart-qty>{{ product.cart_qty|default:0 }}</strong></span>
+                    <span>Line Total: <strong data-cart-total>{{ product.cart_total|currency }}</strong></span>
+                </div>
+            </div>
+
+            {% if request.user.is_authenticated %}
+                {% if product.is_available %}
+                <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem;">
+                    <form method="post" action="{% url 'store:cart-add' product.pk %}" data-ajax-cart-form style="display: flex; gap: 0.55rem; flex: 1; min-width: 210px; margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <input type="hidden" name="selected_size" value="{{ product.size_list.0|default:'' }}">
+                        <input
+                            type="number"
+                            name="quantity"
+                            value="1"
+                            min="1"
+                            max="{{ product.stock }}"
+                            class="form-input"
+                            data-add-qty-input
+                            style="width: 78px; text-align: center;"
+                            aria-label="Quantity"
+                        >
+                        <button type="submit" class="btn btn-primary" style="flex: 1;">Add to Cart</button>
+                    </form>
+
+                    <form method="post" action="{% url 'store:buy-now' product.pk %}" data-buy-now-form style="flex: 1; min-width: 150px; margin: 0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="quantity" value="1">
+                        <input type="hidden" name="selected_size" value="{{ product.size_list.0|default:'' }}">
+                        <button type="submit" class="btn btn-buy-now btn-block">Buy Now</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="alert alert-danger" style="margin: 0;">This product is currently out of stock.</div>
+                {% endif %}
+            {% else %}
+                <div class="product-actions-row" style="max-width: 380px;">
+                    <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary" data-open-auth="login">Add to Cart</a>
+                    <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-buy-now" data-open-auth="login">Buy Now</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="reviews-grid" aria-label="Customer Ratings and Comments">
+    <div class="card">
+        <div class="card-header">
+            <h2>Customer Ratings &amp; Comments ({{ reviews|length }})</h2>
+            {% if product.review_count %}
+            <span class="badge badge-warning">&#9733; {{ product.avg_rating|floatformat:1 }} Average</span>
+            {% endif %}
+        </div>
+        {% if reviews %}
+            {% for review in reviews %}
+            <div class="review-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+                    <div>
+                        <strong>{{ review.user.get_full_name }}</strong>
+                        <span class="badge badge-success" style="margin-left: 0.35rem;">Verified Buyer</span>
+                    </div>
+                    <span class="cell-sub" style="margin: 0;">{{ review.created_at|date:"M d, Y" }}</span>
+                </div>
+                <div style="margin: 0.35rem 0; color: var(--star); font-size: 1rem;">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= review.rating %}&#9733;{% else %}&#9734;{% endif %}
+                    {% endfor %}
+                    <span style="color: var(--text-muted); font-size: 0.82rem; margin-left: 0.25rem;">({{ review.rating }}/5)</span>
+                </div>
+                <p style="margin: 0; color: var(--text-secondary);">{{ review.comment|linebreaksbr }}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <h3>No reviews yet</h3>
+                <p>Verified buyers of this product can leave the first rating and comment.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>{% if existing_review %}Update Your Review{% else %}Rate &amp; Comment{% endif %}</h3>
+        </div>
+        <div class="card-body">
+            {% if request.user.is_authenticated %}
+                {% if has_purchased %}
+                <form method="post" action="{% url 'store:product-review' product.pk %}" novalidate>
+                    {% csrf_token %}
+                    <div class="form-group" style="margin-bottom: 0.9rem;">
+                        <label class="form-label" for="{{ review_form.rating.id_for_label }}">{{ review_form.rating.label }}</label>
+                        {{ review_form.rating }}
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label class="form-label" for="{{ review_form.comment.id_for_label }}">{{ review_form.comment.label }}</label>
+                        {{ review_form.comment }}
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        {% if existing_review %}Update Review{% else %}Submit Rating &amp; Comment{% endif %}
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-info" style="margin: 0;">
+                    <span>Only customers who have purchased this product can submit a rating and comment.</span>
+                </div>
+                {% endif %}
+            {% else %}
+                <p style="margin-top: 0; color: var(--text-secondary);">
+                    Sign in with your customer account after ordering this product to rate and comment.
+                </p>
+                <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-block" data-open-auth="login">
+                    Sign In to Review
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+{% if related_products %}
+<section style="margin-top: 1.75rem;">
+    <h2 style="margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700;">More in {{ product.category.name }}</h2>
+    <div class="product-grid">
+        {% for rel in related_products %}
+        {% include "store/includes/product_card.html" with product=rel %}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

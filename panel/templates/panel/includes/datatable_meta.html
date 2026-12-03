@@ -1,0 +1,33 @@
+<div class="table-meta datatable-bar">
+    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <span>Showing <strong>{{ shown_count }}</strong> of <strong>{{ total_results }}</strong> {{ record_label|default:"records" }}</span>
+        <form method="get" style="display: inline-flex; align-items: center; gap: 0.4rem; margin: 0;">
+            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+            {% if current_sort %}<input type="hidden" name="sort" value="{{ current_sort }}">{% endif %}
+            {% for f in filter_controls %}
+                {% if f.current %}<input type="hidden" name="{{ f.param }}" value="{{ f.current }}">{% endif %}
+            {% endfor %}
+            <label for="per-page-select" class="cell-sub" style="margin: 0;">Show</label>
+            <select id="per-page-select" name="per_page" class="form-select datatable-select" onchange="this.form.submit()">
+                {% for choice in per_page_choices %}
+                <option value="{{ choice }}" {% if current_per_page == choice %}selected{% endif %}>
+                    {% if choice == 'all' %}All{% else %}{{ choice }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+        <input
+            type="search"
+            class="form-input datatable-quick-filter"
+            data-datatable-search
+            placeholder="Quick filter table..."
+            aria-label="Quick filter table"
+        >
+        <button type="button" class="btn btn-secondary btn-sm" data-export-csv="{{ export_name|default:'table' }}.csv">
+            Export CSV
+        </button>
+    </div>
+</div>

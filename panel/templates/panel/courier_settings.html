@@ -1,0 +1,35 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+<div class="card" style="max-width: 680px;">
+    <div class="card-header">
+        <h2>Courier Delivery Charges</h2>
+        <span class="badge badge-primary">Active Checkout Rates</span>
+    </div>
+    <div class="card-body">
+        <p style="margin-top: 0; color: var(--text-secondary);">
+            Customers choose between <strong>Inside Dhaka</strong> and <strong>Outside Dhaka</strong> during checkout. The rates configured below are automatically added to their order total.
+        </p>
+
+        <div class="detail-grid" style="margin-bottom: 1.25rem;">
+            <div class="detail-stat">
+                <div class="detail-stat-label">Current Inside Dhaka</div>
+                <div class="detail-stat-value">{{ setting.inside_dhaka_charge|currency }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Current Outside Dhaka</div>
+                <div class="detail-stat-value">{{ setting.outside_dhaka_charge|currency }}</div>
+            </div>
+        </div>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "panel/includes/form_fields.html" %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Courier Charges</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

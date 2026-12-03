@@ -1,0 +1,74 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>{{ product.name }}</h2>
+        <div class="row-actions">
+            <a href="{% url 'panel:product-list' %}" class="btn btn-secondary btn-sm">&larr; Products</a>
+            <a href="{% url 'panel:product-update' product.pk %}" class="btn btn-primary btn-sm">Edit</a>
+            <a href="{% url 'panel:product-delete' product.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if product.image %}
+        <div style="margin-bottom: 1.25rem;">
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" style="max-height: 220px; border-radius: 0.75rem; border: 1px solid var(--border); object-fit: contain; background: #ffffff; padding: 0.5rem;">
+        </div>
+        {% endif %}
+        <div class="detail-grid">
+            <div class="detail-stat">
+                <div class="detail-stat-label">SKU</div>
+                <div class="detail-stat-value">{{ product.sku }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Category</div>
+                <div class="detail-stat-value">{{ product.category.name }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Price</div>
+                <div class="detail-stat-value">
+                    {{ product.effective_price|currency }}
+                    {% if product.has_special_discount %}
+                    <span class="cell-sub" style="text-decoration: line-through;">{{ product.price|currency }} ({{ product.discount_label }})</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Available Sizes</div>
+                <div class="detail-stat-value" style="font-size: 0.95rem;">
+                    {{ product.available_sizes|default:"Not applicable" }}
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Available Stock</div>
+                <div class="detail-stat-value">
+                    {{ product.stock }} units
+                    <span class="cell-sub">Alert threshold: {{ product.low_stock_threshold }}</span>
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Total Stock Value</div>
+                <div class="detail-stat-value">{{ product.stock_value|currency }}</div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Status</div>
+                <div class="detail-stat-value">
+                    <span class="badge {{ product.status|badge_class }}">{{ product.get_status_display }}</span>
+                </div>
+            </div>
+        </div>
+
+        <h3 style="margin: 0 0 0.5rem; font-size: 0.95rem;">Short Summary</h3>
+        <p style="margin: 0 0 1.25rem; color: var(--text-secondary);">
+            {{ product.description|default:"No description provided for this product."|linebreaksbr }}
+        </p>
+
+        {% if sanitized_details %}
+        <h3 style="margin: 0 0 0.5rem; font-size: 0.95rem;">Product details</h3>
+        <div class="rich-content-box">{{ sanitized_details|safe }}</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

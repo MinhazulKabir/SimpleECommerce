@@ -1,0 +1,132 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1.25rem;">
+    <div class="card-header no-print">
+        <h2>{{ order.order_number }}</h2>
+        <div class="row-actions">
+            <a href="{% url 'panel:order-list' %}" class="btn btn-secondary btn-sm">&larr; Orders</a>
+            <a href="{% url 'store:order-receipt' order.pk %}" class="btn btn-secondary btn-sm">Print View</a>
+            <a href="{% url 'store:order-pdf' order.pk %}" class="btn btn-success btn-sm">Download PDF</a>
+            <a href="{% url 'panel:order-update' order.pk %}" class="btn btn-primary btn-sm">Edit Order</a>
+            <a href="{% url 'panel:order-delete' order.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="detail-grid">
+            <div class="detail-stat">
+                <div class="detail-stat-label">Customer</div>
+                <div class="detail-stat-value">
+                    <a href="{% url 'panel:customer-detail' order.customer.pk %}">{{ order.customer.full_name }}</a>
+                    <span class="cell-sub">{{ order.customer.email }}</span>
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Order Status</div>
+                <div class="detail-stat-value">
+                    <span class="badge {{ order.status|badge_class }}">{{ order.get_status_display }}</span>
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Payment Status</div>
+                <div class="detail-stat-value">
+                    <span class="badge {{ order.payment_status|badge_class }}">{{ order.get_payment_status_display }}</span>
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Delivery &amp; Courier</div>
+                <div class="detail-stat-value">
+                    {{ order.get_delivery_zone_display }} ({{ order.courier_charge|currency }})
+                    {% if order.coupon_code %}
+                    <span class="cell-sub">Coupon {{ order.coupon_code }}: -{{ order.discount_amount|currency }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="detail-stat">
+                <div class="detail-stat-label">Order Total</div>
+                <div class="detail-stat-value">{{ order.total_amount|currency }}</div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'panel:order-quick-status' order.pk %}" class="toolbar-row" style="padding: 1rem; border-radius: var(--radius-sm); background: var(--bg-muted); border: 1px solid var(--border); margin-bottom: 1rem;">
+            {% csrf_token %}
+            <div class="toolbar-filters">
+                <div class="filter-field">
+                    <label for="quick-status">Fulfillment Status</label>
+                    <select id="quick-status" name="status" class="form-select">
+                        {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if order.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="quick-payment">Payment Status</label>
+                    <select id="quick-payment" name="payment_status" class="form-select">
+                        {% for val, label in payment_choices %}
+                        <option value="{{ val }}" {% if order.payment_status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Update Status</button>
+            </div>
+        </form>
+
+        {% if order.notes %}
+        <div style="font-size: 0.9rem; color: var(--text-secondary);">
+            <strong>Notes:</strong> {{ order.notes|linebreaksbr }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<section class="table-card">
+    <div class="card-header">
+        <h3>Line Items</h3>
+        <span class="badge badge-neutral">{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+    </div>
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items.all %}
+            <tr>
+                <td data-label="Product">
+                    <a href="{% url 'panel:product-detail' item.product.pk %}" class="cell-primary">{{ item.product.name }}</a>
+                    <span class="cell-sub">
+                        {{ item.product.category.name }}
+                        {% if item.selected_size %}&bull; Size: {{ item.selected_size }}{% endif %}
+                    </span>
+                </td>
+                <td data-label="SKU"><code>{{ item.product.sku }}</code></td>
+                <td data-label="Unit Price" class="text-right">{{ item.unit_price|currency }}</td>
+                <td data-label="Qty" class="text-right">{{ item.quantity }}</td>
+                <td data-label="Line Total" class="text-right"><strong>{{ item.line_total|currency }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="order-items-footer">
+        <div class="cell-sub">
+            {% if order.shipping_address %}
+            Ship to: {{ order.shipping_address }}, {{ order.shipping_city }} {% if order.shipping_phone %}({{ order.shipping_phone }}){% endif %}
+            {% endif %}
+        </div>
+        <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; font-size: 0.92rem;">
+            <span>Subtotal: <strong>{{ order.subtotal_amount|default:order.total_amount|currency }}</strong></span>
+            {% if order.discount_amount > 0 %}
+            <span style="color: var(--success);">Discount: <strong>-{{ order.discount_amount|currency }}</strong></span>
+            {% endif %}
+            <span>Courier: <strong>{{ order.courier_charge|currency }}</strong></span>
+            <span>Total: <strong style="color: var(--accent);">{{ order.total_amount|currency }}</strong></span>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,282 @@
+{% extends "store/base_store.html" %}
+{% load panel_tags %}
+
+{% block store_title %}Shopping Cart &amp; Checkout | AuroraStore{% endblock %}
+
+{% block store_content %}
+<datalist id="address-label-presets">
+    <option value="Home Address">
+    <option value="Office Address">
+    <option value="Permanent Address">
+    <option value="Other Address">
+</datalist>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+    <div>
+        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 800;">Shopping Cart &amp; Checkout</h1>
+        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.9rem;">
+            Adjust quantities, apply a coupon code, select your saved address &amp; delivery area, and place your order.
+        </p>
+    </div>
+    <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary">&larr; Continue Shopping</a>
+</div>
+
+{% if cart_lines %}
+{{ address_payload|json_script:"saved-addresses-data" }}
+{{ courier_rates|json_script:"courier-rates-data" }}
+{{ net_subtotal|json_script:"checkout-net-subtotal" }}
+
+<div class="dashboard-grid">
+    <div class="stack-col">
+        <section class="table-card">
+            <div class="card-header">
+                <h2>Cart Items ({{ cart_count }})</h2>
+            </div>
+            <table class="responsive-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th class="text-right">Price</th>
+                        <th>Quantity</th>
+                        <th class="text-right">Subtotal</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in cart_lines %}
+                    <tr>
+                        <td data-label="Product">
+                            <div style="display: flex; align-items: center; gap: 0.7rem;">
+                                {% if line.product.image %}
+                                <img src="{{ line.product.image.url }}" alt="{{ line.product.name }}" class="admin-thumb">
+                                {% endif %}
+                                <div>
+                                    <a href="{% url 'store:product-detail' line.product.pk %}" class="cell-primary">{{ line.product.name }}</a>
+                                    <span class="cell-sub">
+                                        {{ line.product.category.name }}
+                                        {% if line.selected_size %}&bull; Size: <strong>{{ line.selected_size }}</strong>{% endif %}
+                                        &bull; {{ line.product.stock }} in stock
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Price" class="text-right">
+                            <strong>{{ line.unit_price|currency }}</strong>
+                            {% if line.unit_price < line.original_price %}
+                            <span class="cell-sub" style="text-decoration: line-through;">{{ line.original_price|currency }}</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Quantity">
+                            <div style="display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                                <form method="post" action="{% url 'store:cart-update' line.product.pk %}" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'store:cart' %}">
+                                    <input type="hidden" name="cart_key" value="{{ line.key }}">
+                                    <input type="hidden" name="quantity" value="{{ line.quantity|add:'-1' }}">
+                                    <button type="submit" class="btn btn-secondary btn-sm" aria-label="Decrease quantity">&minus;</button>
+                                </form>
+
+                                <form method="post" action="{% url 'store:cart-update' line.product.pk %}" style="display: inline-flex; gap: 0.35rem; align-items: center; margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'store:cart' %}">
+                                    <input type="hidden" name="cart_key" value="{{ line.key }}">
+                                    <input
+                                        type="number"
+                                        name="quantity"
+                                        value="{{ line.quantity }}"
+                                        min="0"
+                                        max="{{ line.product.stock }}"
+                                        class="form-input"
+                                        style="min-height: 34px; width: 62px; text-align: center; padding: 0.25rem;"
+                                    >
+                                    <button type="submit" class="btn btn-secondary btn-sm">Set</button>
+                                </form>
+
+                                <form method="post" action="{% url 'store:cart-update' line.product.pk %}" style="margin: 0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{% url 'store:cart' %}">
+                                    <input type="hidden" name="cart_key" value="{{ line.key }}">
+                                    <input type="hidden" name="quantity" value="{{ line.quantity|add:'1' }}">
+                                    <button type="submit" class="btn btn-secondary btn-sm" aria-label="Increase quantity">+</button>
+                                </form>
+                            </div>
+                        </td>
+                        <td data-label="Subtotal" class="text-right"><strong>{{ line.line_total|currency }}</strong></td>
+                        <td data-label="Action" class="cell-actions">
+                            <form method="post" action="{% url 'store:cart-remove' line.product.pk %}" style="margin: 0;">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'store:cart' %}">
+                                <input type="hidden" name="cart_key" value="{{ line.key }}">
+                                <button type="submit" class="btn btn-ghost-danger btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h3>Coupon Code</h3>
+                {% if pricing.coupon_code %}
+                <span class="badge badge-success">Applied: {{ pricing.coupon_code }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'store:cart-apply-coupon' %}" style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+                    {% csrf_token %}
+                    <input
+                        type="text"
+                        name="coupon_code"
+                        id="cart-coupon-input"
+                        value="{{ pricing.coupon_code }}"
+                        placeholder="Enter coupon code (e.g. SAVE10)"
+                        class="form-input"
+                        style="flex: 1; min-width: 190px;"
+                    >
+                    <button type="submit" class="btn btn-primary">Apply Coupon</button>
+                </form>
+                {% if pricing.coupon_code %}
+                <form method="post" action="{% url 'store:cart-remove-coupon' %}" style="margin-top: 0.65rem;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost-danger btn-sm">Remove Applied Coupon ({{ pricing.coupon_code }})</button>
+                </form>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <section class="card" id="checkout-form-panel">
+        <div class="card-header">
+            <h2>Delivery &amp; Payment Summary</h2>
+            <a href="{% url 'store:profile' %}" class="btn btn-secondary btn-sm">Manage Addresses</a>
+        </div>
+        <div class="card-body">
+            {% if saved_addresses %}
+            <div style="margin-bottom: 1rem;">
+                <div class="form-label" style="margin-bottom: 0.45rem;">Your Saved Addresses (Click to Auto-Fill)</div>
+                <div class="saved-address-grid">
+                    {% for addr in saved_addresses %}
+                    <div
+                        class="saved-address-card {% if checkout_form.saved_address_id.value|stringformat:'s' == addr.pk|stringformat:'s' %}is-selected{% endif %}"
+                        data-saved-address-card="{{ addr.pk }}"
+                    >
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
+                            <strong style="font-size: 0.9rem;">{{ addr.label }}</strong>
+                            <span class="badge {% if addr.is_inside_dhaka %}badge-primary{% else %}badge-warning{% endif %}">
+                                {% if addr.is_inside_dhaka %}Dhaka{% else %}Outside{% endif %}
+                            </span>
+                        </div>
+                        <span class="cell-sub" style="margin: 0;">{{ addr.address_line|truncatechars:60 }}</span>
+                        <span class="cell-sub" style="margin: 0;">{{ addr.city }}{% if addr.phone %} &bull; {{ addr.phone }}{% endif %}</span>
+                    </div>
+                    {% endfor %}
+                    <div class="saved-address-card" data-saved-address-card="custom">
+                        <strong style="font-size: 0.9rem;">+ Different Address</strong>
+                        <span class="cell-sub" style="margin: 0;">Enter another delivery address below</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'store:checkout' %}" novalidate>
+                {% csrf_token %}
+                {{ checkout_form.saved_address_id }}
+                {{ checkout_form.coupon_code.as_hidden }}
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="{{ checkout_form.phone.id_for_label }}">{{ checkout_form.phone.label }} *</label>
+                        {{ checkout_form.phone }}
+                        {% for error in checkout_form.phone.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="{{ checkout_form.city.id_for_label }}">{{ checkout_form.city.label }} *</label>
+                        {{ checkout_form.city }}
+                        {% for error in checkout_form.city.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label class="form-label" for="{{ checkout_form.address.id_for_label }}">{{ checkout_form.address.label }} *</label>
+                        {{ checkout_form.address }}
+                        {% for error in checkout_form.address.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <span class="form-label">{{ checkout_form.delivery_zone.label }} *</span>
+                        <div class="zone-radio-grid">
+                            {% for choice in checkout_form.delivery_zone %}
+                            <label class="zone-radio-card {% if choice.data.selected %}is-selected{% endif %}">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                                    <span style="display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700;">
+                                        {{ choice.tag }}
+                                        {{ choice.choice_label }}
+                                    </span>
+                                    <strong style="color: var(--accent);">
+                                        {% if choice.data.value == 'inside_dhaka' %}
+                                        {{ pricing.courier_setting.inside_dhaka_charge|currency }}
+                                        {% else %}
+                                        {{ pricing.courier_setting.outside_dhaka_charge|currency }}
+                                        {% endif %}
+                                    </strong>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label class="form-label" for="{{ checkout_form.save_address_label.id_for_label }}">{{ checkout_form.save_address_label.label }}</label>
+                        {{ checkout_form.save_address_label }}
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label class="form-label" for="{{ checkout_form.notes.id_for_label }}">{{ checkout_form.notes.label }}</label>
+                        {{ checkout_form.notes }}
+                    </div>
+                </div>
+
+                <div class="checkout-summary-box">
+                    <div class="summary-row">
+                        <span>Items Subtotal</span>
+                        <strong>{{ pricing.subtotal|currency }}</strong>
+                    </div>
+                    {% if pricing.discount > 0 %}
+                    <div class="summary-row" style="color: var(--success);">
+                        <span>Coupon Discount ({{ pricing.coupon_code }})</span>
+                        <strong>-{{ pricing.discount|currency }}</strong>
+                    </div>
+                    {% endif %}
+                    <div class="summary-row">
+                        <span>Courier Charge</span>
+                        <strong id="summary-courier-charge">{{ pricing.courier_charge|currency }}</strong>
+                    </div>
+                    <div class="summary-row summary-row-total">
+                        <span>Total Payable</span>
+                        <span id="summary-grand-total" style="color: var(--accent);">{{ pricing.grand_total|currency }}</span>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top: 1.25rem;">
+                    <button type="submit" class="btn btn-buy-now btn-block">
+                        Place Order (<span id="place-order-total">{{ pricing.grand_total|currency }}</span>)
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <h3>Your shopping cart is empty</h3>
+        <p>Browse our products on the home page and click "Add to Cart" or "Buy Now".</p>
+        <a href="{% url 'store:home' %}#catalog" class="btn btn-primary">Browse Products</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block store_overlays %}{% endblock %}

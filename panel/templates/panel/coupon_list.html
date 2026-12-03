@@ -1,0 +1,68 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+{% include "panel/includes/list_toolbar.html" %}
+
+<section class="table-card" data-datatable data-is-paginated="{% if is_paginated %}1{% else %}0{% endif %}">
+    {% include "panel/includes/datatable_meta.html" with shown_count=coupons|length record_label="coupons" export_name="coupons" %}
+
+    {% if coupons %}
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                {% include "panel/includes/sort_th.html" with label="Code" asc="code" desc="-code" col_index="0" %}
+                {% include "panel/includes/sort_th.html" with label="Discount" asc="value_asc" desc="value_desc" col_index="1" %}
+                {% include "panel/includes/sort_th.html" with label="Min Order" asc="min_asc" desc="min_desc" col_index="2" %}
+                {% include "panel/includes/sort_th.html" with label="Usage" asc="-used" desc="used" col_index="3" %}
+                {% include "panel/includes/sort_th.html" with label="Status" asc="-active" desc="active" col_index="4" %}
+                <th class="text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for coupon in coupons %}
+            <tr>
+                <td data-label="Code" data-sort-value="{{ coupon.code }}">
+                    <span class="cell-primary"><code>{{ coupon.code }}</code></span>
+                    {% if coupon.valid_until %}
+                    <span class="cell-sub">Expires: {{ coupon.valid_until|date:"M d, Y" }}</span>
+                    {% endif %}
+                </td>
+                <td data-label="Discount" data-sort-value="{{ coupon.discount_value }}">
+                    {% if coupon.discount_type == 'percent' %}
+                    <strong>{{ coupon.discount_value }}% OFF</strong>
+                    {% else %}
+                    <strong>{{ coupon.discount_value|currency }} OFF</strong>
+                    {% endif %}
+                </td>
+                <td data-label="Min Order" data-sort-value="{{ coupon.min_order_amount }}">{{ coupon.min_order_amount|currency }}</td>
+                <td data-label="Usage" data-sort-value="{{ coupon.times_used }}">
+                    {{ coupon.times_used }}{% if coupon.usage_limit %} / {{ coupon.usage_limit }}{% else %} / &infin;{% endif %}
+                </td>
+                <td data-label="Status" data-sort-value="{% if coupon.is_active %}1{% else %}0{% endif %}">
+                    {% if coupon.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-neutral">Inactive</span>
+                    {% endif %}
+                </td>
+                <td data-label="Actions" class="cell-actions">
+                    <div class="row-actions">
+                        <a href="{% url 'panel:coupon-update' coupon.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="{% url 'panel:coupon-delete' coupon.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include "panel/includes/pagination.html" %}
+    {% else %}
+    <div class="empty-state">
+        <h3>No coupons created yet</h3>
+        <p>Create discount codes that customers can apply at checkout.</p>
+        <a href="{% url 'panel:coupon-create' %}" class="btn btn-primary">+ Add Coupon</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

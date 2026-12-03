@@ -1,0 +1,80 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Sign In | AuroraStore{% endblock %}
+
+{% block body %}
+<main class="auth-shell">
+    <section class="auth-card" aria-labelledby="login-heading">
+        <div class="auth-brand">
+            <span class="brand-mark">AS</span>
+            <div>
+                <h1 id="login-heading">AuroraStore</h1>
+                <p>Sign in as Customer or Administrator</p>
+            </div>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+            <a href="{% url 'accounts:login' %}" class="auth-tab is-active">Sign In</a>
+            <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="auth-tab">Register Customer</a>
+        </div>
+
+        {% if messages %}
+        <div class="messages-stack">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" data-alert-close aria-label="Dismiss">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert" style="margin-bottom: 1rem;">
+            <div>
+                {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label" for="{{ form.username.id_for_label }}">
+                    {{ form.username.label }}
+                </label>
+                {{ form.username }}
+                {% for error in form.username.errors %}
+                <span class="form-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.35rem;">
+                <label class="form-label" for="{{ form.password.id_for_label }}">
+                    {{ form.password.label }}
+                </label>
+                <div class="password-wrap">
+                    {{ form.password }}
+                    <button type="button" class="password-toggle" data-password-toggle>Show</button>
+                </div>
+                {% for error in form.password.errors %}
+                <span class="form-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <div class="auth-footer-note">
+            <a href="{% url 'store:home' %}">&larr; Back to Storefront</a>
+            <a href="{% url 'accounts:register' %}">New here? Create Customer Account</a>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% load panel_tags %}
+<th class="{{ th_class|default:'' }}" data-sort-col="{{ col_index }}">
+    <a href="{% sort_query asc desc %}" class="sort-th-link {% if current_sort == asc or current_sort == desc %}is-sorted{% endif %}">
+        <span>{{ label }}</span>
+        <span class="sort-arrow">{% sort_indicator current_sort asc desc %}</span>
+    </a>
+</th>

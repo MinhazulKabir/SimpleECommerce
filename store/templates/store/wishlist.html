@@ -1,0 +1,31 @@
+{% extends "store/base_store.html" %}
+
+{% block store_title %}My Wishlist | AuroraStore{% endblock %}
+
+{% block store_content %}
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+    <div>
+        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 800;">My Wishlist</h1>
+        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.9rem;">
+            Products you saved as favorites for quick ordering.
+        </p>
+    </div>
+    <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary">&larr; Browse All Products</a>
+</div>
+
+{% if products %}
+<div class="product-grid">
+    {% for product in products %}
+    {% include "store/includes/product_card.html" with product=product %}
+    {% endfor %}
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <h3>Your wishlist is empty</h3>
+        <p>Tap the heart icon on any product to save it to your wishlist.</p>
+        <a href="{% url 'store:home' %}#catalog" class="btn btn-primary">Explore Products</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

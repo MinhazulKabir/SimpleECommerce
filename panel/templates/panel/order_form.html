@@ -1,0 +1,66 @@
+{% extends "panel/base_admin.html" %}
+
+{% block content %}
+{{ product_prices|json_script:"product-prices-data" }}
+
+<div class="card">
+    <div class="card-header">
+        <h2>{{ page_title }}</h2>
+        <a href="{% url 'panel:order-list' %}" class="btn btn-secondary btn-sm">&larr; Back to Orders</a>
+    </div>
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% include "panel/includes/form_fields.html" %}
+
+            <div class="order-items-box">
+                <div class="order-items-head">
+                    <div>
+                        <strong style="font-size: 0.95rem;">Order Line Items</strong>
+                        <span class="cell-sub">Add one or more products to calculate order total.</span>
+                    </div>
+                    <button type="button" id="add-order-item" class="btn btn-secondary btn-sm">+ Add Item</button>
+                </div>
+
+                {{ formset.management_form }}
+
+                {% if formset.non_form_errors %}
+                <div style="padding: 0.75rem 1.1rem;">
+                    <div class="alert alert-danger" role="alert">
+                        <div>
+                            {% for error in formset.non_form_errors %}
+                            <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div id="order-items-container">
+                    {% for item_form in formset %}
+                    {% include "panel/includes/order_item_row.html" with item_form=item_form %}
+                    {% endfor %}
+                </div>
+
+                <div class="order-items-footer">
+                    <span class="cell-sub">Server recalculates authoritative order total on save.</span>
+                    <div style="font-size: 1.05rem;">
+                        Estimated Total: <strong id="order-grand-total">$0.00</strong>
+                    </div>
+                </div>
+            </div>
+
+            <template id="empty-item-template">
+                {% include "panel/includes/order_item_row.html" with item_form=formset.empty_form %}
+            </template>
+
+            <div class="form-actions">
+                <a href="{% url 'panel:order-list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    {% if is_create %}Create Order{% else %}Save Order Changes{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

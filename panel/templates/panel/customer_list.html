@@ -1,0 +1,65 @@
+{% extends "panel/base_admin.html" %}
+{% load panel_tags %}
+
+{% block content %}
+{% include "panel/includes/list_toolbar.html" %}
+
+<section class="table-card">
+    <div class="table-meta">
+        <span>Showing <strong>{{ customers|length }}</strong> of <strong>{{ total_results }}</strong> customers</span>
+    </div>
+
+    {% if customers %}
+    <table class="responsive-table">
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th>Joined Date</th>
+                <th>Orders</th>
+                <th class="text-right">Total Spend</th>
+                <th>Status</th>
+                <th class="text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for customer in customers %}
+            <tr>
+                <td data-label="Customer">
+                    <a href="{% url 'panel:customer-detail' customer.pk %}" class="cell-primary">{{ customer.full_name }}</a>
+                    <span class="cell-sub">{{ customer.email }}</span>
+                </td>
+                <td data-label="Phone">{{ customer.phone|default:"—" }}</td>
+                <td data-label="City">{{ customer.city|default:"—" }}</td>
+                <td data-label="Joined Date">{{ customer.created_at|date:"M d, Y" }}</td>
+                <td data-label="Orders">{{ customer.order_count }}</td>
+                <td data-label="Total Spend" class="text-right"><strong>{{ customer.total_spent|currency }}</strong></td>
+                <td data-label="Status">
+                    {% if customer.is_active %}
+                    <span class="badge badge-success">Active</span>
+                    {% else %}
+                    <span class="badge badge-neutral">Inactive</span>
+                    {% endif %}
+                </td>
+                <td data-label="Actions" class="cell-actions">
+                    <div class="row-actions">
+                        <a href="{% url 'panel:customer-detail' customer.pk %}" class="btn btn-secondary btn-sm">View</a>
+                        <a href="{% url 'panel:customer-update' customer.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                        <a href="{% url 'panel:customer-delete' customer.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% include "panel/includes/pagination.html" %}
+    {% else %}
+    <div class="empty-state">
+        <h3>No customers found</h3>
+        <p>Register a customer record to link orders.</p>
+        <a href="{% url 'panel:customer-create' %}" class="btn btn-primary">+ Add Customer</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

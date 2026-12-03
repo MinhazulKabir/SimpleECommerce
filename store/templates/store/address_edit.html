@@ -1,0 +1,46 @@
+{% extends "store/base_store.html" %}
+
+{% block store_title %}Edit Delivery Address | AuroraStore{% endblock %}
+
+{% block store_content %}
+<datalist id="address-label-presets">
+    <option value="Home Address">
+    <option value="Office Address">
+    <option value="Permanent Address">
+    <option value="Other Address">
+</datalist>
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+    <div>
+        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 800;">Edit Delivery Address</h1>
+        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.9rem;">
+            Update address details, contact phone, or Inside/Outside Dhaka courier zone for <strong>{{ address.label }}</strong>.
+        </p>
+    </div>
+    <a href="{% url 'store:profile' %}" class="btn btn-secondary">&larr; Back to Profile</a>
+</div>
+
+<section class="card" style="max-width: 720px;">
+    <div class="card-header">
+        <h2>{{ address.label }}</h2>
+        {% if address.is_default %}
+        <span class="badge badge-success">Current Default</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <form method="post" action="{% url 'store:address-edit' address.pk %}" novalidate>
+            {% csrf_token %}
+            {% include "panel/includes/form_fields.html" with form=form %}
+            {% if address.is_default %}
+            <p class="cell-sub" style="margin-top: 0.5rem;">
+                This address is currently your default. To switch default, use &ldquo;Set Default&rdquo; on another saved address.
+            </p>
+            {% endif %}
+            <div class="form-actions">
+                <a href="{% url 'store:profile' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Address Changes</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

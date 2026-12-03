@@ -1,0 +1,74 @@
+{% if form.non_field_errors %}
+<div class="alert alert-danger" role="alert" style="margin-bottom: 1rem;">
+    <div>
+        {% for error in form.non_field_errors %}
+        <div>{{ error }}</div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="form-grid">
+    {% for field in form %}
+    <div class="form-group {% if field.widget_type == 'textarea' or field.widget_type == 'clearablefile' or field.widget_type == 'radioselect' %}form-group-full{% endif %}">
+        {% if field.widget_type == 'checkbox' %}
+        <span class="form-label">{{ field.label }}</span>
+        <label class="checkbox-row" for="{{ field.id_for_label }}">
+            {{ field }}
+            <span>Enable {{ field.label|lower }}</span>
+        </label>
+        {% elif field.widget_type == 'radioselect' %}
+        <span class="form-label">
+            {{ field.label }}{% if field.field.required %} *{% endif %}
+        </span>
+        <div class="zone-radio-grid">
+            {% for choice in field %}
+            <label class="zone-radio-card" for="{{ choice.id_for_label }}">
+                <span style="display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600;">
+                    {{ choice.tag }}
+                    <span>{{ choice.choice_label }}</span>
+                </span>
+            </label>
+            {% endfor %}
+        </div>
+        {% elif field.widget_type == 'clearablefile' %}
+        <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} *{% endif %}
+        </label>
+        <div class="image-upload-field" data-live-image-wrap>
+            <div class="live-image-preview" data-live-image-preview>
+                {% if field.value and field.value.url %}
+                <img src="{{ field.value.url }}" alt="Product image preview" data-preview-img data-initial-src="{{ field.value.url }}">
+                <span class="cell-sub hidden" data-preview-empty>No image selected</span>
+                {% else %}
+                <img src="" alt="Product image preview" data-preview-img data-initial-src="" class="hidden">
+                <span class="cell-sub" data-preview-empty>Live preview will appear when you upload an image</span>
+                {% endif %}
+            </div>
+            <div style="flex: 1; min-width: 220px;">
+                {{ field }}
+            </div>
+        </div>
+        {% else %}
+        <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} *{% endif %}
+        </label>
+        {% if field.widget_type == 'password' %}
+        <div class="password-wrap">
+            {{ field }}
+            <button type="button" class="password-toggle" data-password-toggle>Show</button>
+        </div>
+        {% else %}
+        {{ field }}
+        {% endif %}
+        {% endif %}
+
+        {% if field.help_text %}
+        <span class="form-help">{{ field.help_text }}</span>
+        {% endif %}
+        {% for error in field.errors %}
+        <span class="form-error">{{ error }}</span>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</div>

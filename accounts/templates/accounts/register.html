@@ -1,0 +1,52 @@
+{% extends "panel/base.html" %}
+
+{% block title %}Create Customer Account | AuroraStore{% endblock %}
+
+{% block body %}
+<main class="auth-shell">
+    <section class="auth-card auth-card-wide" aria-labelledby="register-heading">
+        <div class="auth-brand">
+            <span class="brand-mark">AS</span>
+            <div>
+                <h1 id="register-heading">Create Customer Account</h1>
+                <p>Register to add products to your cart &amp; place orders</p>
+            </div>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+            <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="auth-tab">Sign In</a>
+            <a href="{% url 'accounts:register' %}" class="auth-tab is-active">Register Customer</a>
+        </div>
+
+        {% if messages %}
+        <div class="messages-stack">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" data-alert-close aria-label="Dismiss">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if next %}
+            <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            {% include "panel/includes/form_fields.html" %}
+
+            <div class="form-actions" style="margin-top: 1.25rem;">
+                <a href="{% url 'store:home' %}" class="btn btn-secondary">Back to Shop</a>
+                <button type="submit" class="btn btn-primary">Create Account &amp; Shop</button>
+            </div>
+        </form>
+
+        <div class="auth-footer-note">
+            <span>Already have an account?</span>
+            <a href="{% url 'accounts:login' %}">Sign in here &rarr;</a>
+        </div>
+    </section>
+</main>
+{% endblock %}
