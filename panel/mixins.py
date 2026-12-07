@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.shortcuts import redirect
 
@@ -104,7 +105,9 @@ class ModelListMixin(PanelPageMixin):
             value = self.request.GET.get(param, "").strip()
             allowed_values = {str(choice_val) for choice_val, _ in choices}
             if value and value in allowed_values:
-                if value == "__true__":
+                if callable(lookup):
+                    queryset = lookup(queryset, value)
+                elif value == "__true__":
                     queryset = queryset.filter(**{lookup: True})
                 elif value == "__false__":
                     queryset = queryset.filter(**{lookup: False})
@@ -202,6 +205,9 @@ class SafeDeleteMixin(PanelPageMixin):
     def pre_delete_error(self, obj):
         return None
 
+    def perform_delete(self, obj):
+        obj.delete()
+
     def form_valid(self, form):
         obj = self.get_object()
         error_msg = self.pre_delete_error(obj)
@@ -209,12 +215,13 @@ class SafeDeleteMixin(PanelPageMixin):
             messages.error(self.request, error_msg)
             return redirect(self.get_success_url())
         try:
-            response = super().form_valid(form)
+            with transaction.atomic():
+                self.perform_delete(obj)
         except ProtectedError:
             messages.error(self.request, self.protected_message)
             return redirect(self.get_success_url())
         messages.success(self.request, self.success_message)
-        return response
+        return redirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

@@ -404,7 +404,7 @@ class Order(TimeStampedModel):
     order_number = models.CharField(max_length=32, unique=True, editable=False)
     customer = models.ForeignKey(
         Customer,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         related_name="orders",
     )
     created_by = models.ForeignKey(

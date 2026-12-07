@@ -16,6 +16,11 @@
             <div class="detail-stat-label">{{ model_label|default:"Record" }}</div>
             <div class="detail-stat-value">{{ object }}</div>
         </div>
+        {% if delete_warning %}
+        <div class="alert alert-warning" role="alert" style="margin-bottom: 1.25rem;">
+            <span>{{ delete_warning }}</span>
+        </div>
+        {% endif %}
         <form method="post">
             {% csrf_token %}
             <div class="form-actions" style="margin-top: 1rem;">

@@ -168,14 +168,30 @@ class ProductListView(StaffRequiredMixin, ModelListMixin, ListView):
     def get_base_queryset(self):
         return super().get_base_queryset().select_related("category")
 
+    @staticmethod
+    def _filter_by_stock(queryset, value):
+        if value == "available":
+            return queryset.filter(stock__gt=0)
+        if value == "low":
+            return queryset.filter(stock__gt=0, stock__lte=F("low_stock_threshold"))
+        if value == "out":
+            return queryset.filter(stock=0)
+        return queryset
+
     def get_filter_specs(self):
         category_choices = [
             (str(cid), cname)
             for cid, cname in Category.objects.order_by("name").values_list("id", "name")
         ]
+        stock_choices = (
+            ("available", "In Stock"),
+            ("low", "Low Stock"),
+            ("out", "Out of Stock"),
+        )
         return (
             ("category", "Category", category_choices, "category_id"),
             ("status", "Status", Product.Status.choices),
+            ("stock", "Stock", stock_choices, self._filter_by_stock),
         )
 
 
@@ -431,8 +447,52 @@ class CustomerDeleteView(StaffRequiredMixin, SafeDeleteMixin, DeleteView):
     active_nav = "customers"
     back_url_name = "panel:customer-list"
     success_message = "Customer deleted successfully."
-    protected_message = "Cannot delete this customer because they have existing orders."
+    protected_message = "Cannot delete this customer because related records depend on them."
     success_url = reverse_lazy("panel:customer-list")
+
+    def _get_deletable_customer_user(self, customer):
+        """Return the linked non-staff customer User account, if safe to delete."""
+        linked_user = customer.user
+        if linked_user is None and customer.email:
+            linked_user = User.objects.filter(email=customer.email.strip().lower()).first()
+        if (
+            linked_user is not None
+            and linked_user.pk != self.request.user.pk
+            and linked_user.role == User.Role.CUSTOMER
+            and not linked_user.is_staff
+            and not linked_user.is_superuser
+        ):
+            return linked_user
+        return None
+
+    def pre_delete_error(self, obj):
+        if obj.user_id and obj.user_id == self.request.user.pk:
+            return "You cannot delete the customer profile linked to your currently signed-in account."
+        return None
+
+    def perform_delete(self, obj):
+        linked_user = self._get_deletable_customer_user(obj)
+        obj.delete()
+        if linked_user is not None:
+            linked_user.delete()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        order_count = self.object.orders.count()
+        linked_user = self._get_deletable_customer_user(self.object)
+        warnings = []
+        if order_count:
+            plural = "s" if order_count != 1 else ""
+            warnings.append(f"{order_count} associated order{plural}")
+        if linked_user is not None:
+            warnings.append(f"customer login account ({linked_user.email})")
+        if warnings:
+            context["delete_warning"] = (
+                "Warning: Deleting this customer will also permanently delete "
+                + " and ".join(warnings)
+                + "."
+            )
+        return context
 
 
 # ---------------------------------------------------------------------------

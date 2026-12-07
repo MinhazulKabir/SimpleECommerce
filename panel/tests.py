@@ -517,3 +517,100 @@ class PanelViewsTests(TestCase):
         self.assertContains(resp, "Recently Sold Products")
         self.assertContains(resp, self.product.name)
         self.assertContains(resp, "Visit Storefront")
+
+    def test_customer_delete_removes_customer_orders_and_linked_customer_user(self):
+        buyer_user = User.objects.create_user(
+            email="deletebuyer@example.com",
+            password="BuyerPassword123",
+            full_name="Delete Buyer",
+            role=User.Role.CUSTOMER,
+        )
+        linked_cust = Customer.objects.create(
+            user=buyer_user,
+            full_name="Delete Buyer",
+            email="deletebuyer@example.com",
+        )
+        order = Order.objects.create(customer=linked_cust, created_by=self.admin)
+        OrderItem.objects.create(
+            order=order,
+            product=self.product,
+            quantity=1,
+            unit_price=Decimal("75.00"),
+        )
+        order.recalculate_total()
+
+        # Staff user with an accidental Customer row should NOT have their User account deleted
+        staff_cust = Customer.objects.create(
+            user=self.staff,
+            full_name=self.staff.full_name,
+            email=self.staff.email,
+        )
+        # Signed-in admin's own linked Customer profile is protected from self-deletion
+        admin_cust = Customer.objects.create(
+            user=self.admin,
+            full_name=self.admin.full_name,
+            email=self.admin.email,
+        )
+
+        self.client.force_login(self.admin)
+
+        # Confirmation page warns about cascading orders and linked login account
+        confirm_get = self.client.get(reverse("panel:customer-delete", args=[linked_cust.pk]))
+        self.assertEqual(confirm_get.status_code, 200)
+        self.assertContains(confirm_get, "1 associated order")
+        self.assertContains(confirm_get, "deletebuyer@example.com")
+
+        # Confirming delete removes customer, their orders, and linked customer User
+        del_resp = self.client.post(
+            reverse("panel:customer-delete", args=[linked_cust.pk]),
+            follow=True,
+        )
+        self.assertRedirects(del_resp, reverse("panel:customer-list"))
+        self.assertContains(del_resp, "Customer deleted successfully.")
+        self.assertFalse(Customer.objects.filter(pk=linked_cust.pk).exists())
+        self.assertFalse(Order.objects.filter(pk=order.pk).exists())
+        self.assertFalse(User.objects.filter(pk=buyer_user.pk).exists())
+
+        # Deleting staff customer record preserves staff User account
+        staff_del = self.client.post(
+            reverse("panel:customer-delete", args=[staff_cust.pk]),
+            follow=True,
+        )
+        self.assertRedirects(staff_del, reverse("panel:customer-list"))
+        self.assertFalse(Customer.objects.filter(pk=staff_cust.pk).exists())
+        self.assertTrue(User.objects.filter(pk=self.staff.pk).exists())
+
+        # Self-linked customer profile cannot be deleted
+        self_del = self.client.post(
+            reverse("panel:customer-delete", args=[admin_cust.pk]),
+            follow=True,
+        )
+        self.assertRedirects(self_del, reverse("panel:customer-list"))
+        self.assertContains(self_del, "cannot delete the customer profile linked")
+        self.assertTrue(Customer.objects.filter(pk=admin_cust.pk).exists())
+
+    def test_product_list_stock_filters_match_dashboard_kpi_links(self):
+        out_prod = Product.objects.create(
+            category=self.category,
+            name="Empty Stock Item",
+            sku="OUT-001",
+            price=Decimal("20.00"),
+            stock=0,
+            status=Product.Status.ACTIVE,
+        )
+        self.client.force_login(self.admin)
+
+        low_resp = self.client.get(reverse("panel:product-list"), {"stock": "low"})
+        self.assertEqual(low_resp.status_code, 200)
+        self.assertEqual([p.pk for p in low_resp.context["products"]], [self.product.pk])
+
+        out_resp = self.client.get(reverse("panel:product-list"), {"stock": "out"})
+        self.assertEqual(out_resp.status_code, 200)
+        self.assertEqual([p.pk for p in out_resp.context["products"]], [out_prod.pk])
+
+        avail_resp = self.client.get(reverse("panel:product-list"), {"stock": "available"})
+        self.assertEqual(avail_resp.status_code, 200)
+        self.assertEqual(
+            {p.pk for p in avail_resp.context["products"]},
+            {self.product.pk, self.other_product.pk},
+        )
