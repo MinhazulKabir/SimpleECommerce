@@ -2,15 +2,17 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 
 def _ensure_project_venv():
-    """Delegate to the project's .venv interpreter when invoked outside it."""
+    """Use the project's .venv when the current interpreter lacks startup deps."""
     try:
-        import django  # noqa: F401
-        return
-    except ImportError:
+        if all(find_spec(module) is not None for module in ("django", "whitenoise")):
+            return
+    except (ImportError, ModuleNotFoundError):
+        # A partially installed interpreter should fall back to the project env.
         pass
 
     venv_dir = Path(__file__).resolve().parent / ".venv"

@@ -19,7 +19,6 @@ from .forms import CheckoutForm, CustomerAddressForm, ProductReviewForm
 from .models import (
     Coupon,
     CourierSetting,
-    Customer,
     CustomerAddress,
     Order,
     Product,
