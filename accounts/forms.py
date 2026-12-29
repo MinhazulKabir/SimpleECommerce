@@ -1,9 +1,36 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from store.models import Customer
+
 User = get_user_model()
+
+
+def validate_new_password(form, field):
+    """Apply the configured Django validators to public and staff password changes."""
+    data = form.cleaned_data
+    password = data.get(field)
+    if password:
+        user = User(email=data.get("email", ""), full_name=data.get("full_name", ""))
+        try:
+            validate_password(password, user=user)
+        except ValidationError as exc:
+            form.add_error(field, exc)
+
+
+def available_email(email, user_id=None):
+    email = email.strip().lower()
+    users = User.objects.filter(email=email)
+    profiles = Customer.objects.filter(email=email)
+    if user_id:
+        users = users.exclude(pk=user_id)
+        profiles = profiles.exclude(user_id=user_id)
+    if users.exists() or profiles.exists():
+        raise ValidationError("That email is unavailable. Sign in or contact the store.")
+    return email
 
 
 class EmailLoginForm(AuthenticationForm):
@@ -107,12 +134,12 @@ class CustomerRegistrationForm(forms.Form):
     )
     password = forms.CharField(
         label="Password",
-        min_length=6,
+        max_length=256,
         strip=False,
         widget=forms.PasswordInput(
             attrs={
                 "class": "form-input",
-                "placeholder": "Minimum 6 characters",
+                "placeholder": "At least 12 characters",
                 "autocomplete": "new-password",
             }
         ),
@@ -130,15 +157,13 @@ class CustomerRegistrationForm(forms.Form):
     )
 
     def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email=email).exists():
-            raise ValidationError("An account with this email already exists. Please sign in instead.")
-        return email
+        return available_email(self.cleaned_data["email"])
 
     def clean(self):
         cleaned = super().clean()
         password = cleaned.get("password")
         confirm = cleaned.get("confirm_password")
+        validate_new_password(self, "password")
         if password and confirm and password != confirm:
             self.add_error("confirm_password", "Passwords do not match.")
         return cleaned
@@ -147,10 +172,17 @@ class CustomerRegistrationForm(forms.Form):
 class ProfileUpdateForm(forms.ModelForm):
     """Self-service profile editor for both Admin and Customer accounts."""
 
+    current_password = forms.CharField(
+        label="Current password",
+        help_text="Required when changing your email or password.",
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"class": "form-input", "autocomplete": "current-password"}),
+    )
     new_password = forms.CharField(
         label="New Password (Optional)",
         required=False,
-        min_length=6,
+        max_length=256,
         strip=False,
         widget=forms.PasswordInput(
             attrs={
@@ -183,15 +215,18 @@ class ProfileUpdateForm(forms.ModelForm):
         }
 
     def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
-            raise ValidationError("Another account is already using this email address.")
-        return email
+        return available_email(self.cleaned_data["email"], self.instance.pk)
 
     def clean(self):
         cleaned = super().clean()
         new_pw = cleaned.get("new_password")
         confirm_pw = cleaned.get("confirm_password")
+        changing_email = cleaned.get("email", self.instance.email) != self.instance.email
+        if new_pw or changing_email:
+            current = cleaned.get("current_password")
+            if not current or not self.instance.check_password(current):
+                self.add_error("current_password", "Enter your current password to confirm this change.")
+        validate_new_password(self, "new_password")
         if new_pw and new_pw != confirm_pw:
             self.add_error("confirm_password", "New passwords do not match.")
         return cleaned

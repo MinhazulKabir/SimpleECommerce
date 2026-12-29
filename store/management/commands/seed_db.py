@@ -1,62 +1,27 @@
 from decimal import Decimal
 
-from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from store.models import Category, Coupon, CourierSetting, Customer, Order, OrderItem, Product
-
-User = get_user_model()
+from store.models import (
+    Category,
+    Coupon,
+    CourierSetting,
+    Customer,
+    Order,
+    OrderItem,
+    Product,
+)
 
 
 class Command(BaseCommand):
-    help = "Seed initial admin account (admin@admin.com) and realistic sample database records."
+    help = "Seed development catalog and sample orders without creating login accounts."
 
     @transaction.atomic
     def handle(self, *args, **options):
-        admin_user, created = User.objects.get_or_create(
-            email="admin@admin.com",
-            defaults={
-                "full_name": "System Administrator",
-                "role": User.Role.ADMIN,
-                "phone": "+880 1700-000001",
-                "is_staff": True,
-                "is_superuser": True,
-                "is_active": True,
-            },
-        )
-        if created or not admin_user.check_password("admin@admin.com"):
-            admin_user.set_password("admin@admin.com")
-            admin_user.is_staff = True
-            admin_user.is_superuser = True
-            admin_user.is_active = True
-            admin_user.role = User.Role.ADMIN
-            admin_user.save()
-
-        staff_specs = [
-            {
-                "email": "manager@store.local",
-                "full_name": "Ayesha Rahman",
-                "role": User.Role.MANAGER,
-                "phone": "+880 1711-223344",
-                "is_staff": True,
-            },
-            {
-                "email": "staff@store.local",
-                "full_name": "Tanvir Hasan",
-                "role": User.Role.STAFF,
-                "phone": "+880 1811-556677",
-                "is_staff": True,
-            },
-        ]
-        for spec in staff_specs:
-            user, was_created = User.objects.get_or_create(
-                email=spec["email"],
-                defaults=spec,
-            )
-            if was_created:
-                user.set_password("StaffPass123!")
-                user.save()
+        if not settings.DEBUG:
+            raise CommandError("Sample data is available only in development.")
 
         category_specs = [
             ("Electronics", "Laptops, monitors, and everyday computing hardware."),
@@ -201,7 +166,6 @@ class Command(BaseCommand):
             for cust_email, status, pay_status, items_data, notes in order_specs:
                 order = Order.objects.create(
                     customer=customers[cust_email],
-                    created_by=admin_user,
                     status=status,
                     payment_status=pay_status,
                     notes=notes,
@@ -237,9 +201,4 @@ class Command(BaseCommand):
             },
         )
 
-        # Backfill subtotal_amount on legacy orders if needed
-        for legacy_order in Order.objects.filter(subtotal_amount=Decimal("0.00"), total_amount__gt=Decimal("0.00")):
-            legacy_order.recalculate_total()
-
-        self.stdout.write(self.style.SUCCESS("Database seeded successfully."))
-        self.stdout.write("Admin Login: admin@admin.com / admin@admin.com")
+        self.stdout.write(self.style.SUCCESS("Sample data ready. Use createsuperuser for admin access."))

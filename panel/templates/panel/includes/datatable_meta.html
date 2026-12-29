@@ -8,7 +8,7 @@
                 {% if f.current %}<input type="hidden" name="{{ f.param }}" value="{{ f.current }}">{% endif %}
             {% endfor %}
             <label for="per-page-select" class="cell-sub" style="margin: 0;">Show</label>
-            <select id="per-page-select" name="per_page" class="form-select datatable-select" onchange="this.form.submit()">
+            <select id="per-page-select" name="per_page" class="form-select datatable-select">
                 {% for choice in per_page_choices %}
                 <option value="{{ choice }}" {% if current_per_page == choice %}selected{% endif %}>
                     {% if choice == 'all' %}All{% else %}{{ choice }}{% endif %}

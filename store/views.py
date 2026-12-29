@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Avg, Count, F, Q
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse, JsonResponse
@@ -13,7 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import ListView
 
-from accounts.forms import CustomerRegistrationForm, EmailLoginForm, ProfileUpdateForm
+from accounts.forms import ProfileUpdateForm
 
 from .cart import Cart
 from .forms import CheckoutForm, CustomerAddressForm, ProductReviewForm
@@ -52,18 +53,9 @@ def _is_ajax(request):
 
 def _serialize_cart_payload(cart, product_id=None, message="", ok=True):
     lines = cart.items()
-    summary = {}
+    summary = cart.product_summary_map()
     serialized_items = []
-    subtotal = Decimal("0.00")
-
     for line in lines:
-        subtotal += line.line_total
-        entry = summary.setdefault(
-            line.product.pk,
-            {"quantity": 0, "total": Decimal("0.00")},
-        )
-        entry["quantity"] += line.quantity
-        entry["total"] += line.line_total
         serialized_items.append(
             {
                 "key": line.key,
@@ -86,7 +78,7 @@ def _serialize_cart_payload(cart, product_id=None, message="", ok=True):
         "ok": ok,
         "message": message,
         "cart_count": cart.total_quantity,
-        "cart_subtotal": f"${subtotal:,.2f}",
+        "cart_subtotal": f"${cart.subtotal:,.2f}",
         "product_id": product_id,
         "product_cart_qty": product_entry["quantity"],
         "product_cart_total": f"${product_entry['total']:,.2f}",
@@ -97,17 +89,13 @@ def _serialize_cart_payload(cart, product_id=None, message="", ok=True):
 def _annotate_product_cards(products, request, cart):
     """Attach live per-size cart lines, totals, and wishlist state onto Products."""
     lines_by_product = {}
-    summary_map = {}
+    summary_map = cart.product_summary_map()
     for line in cart.items():
-        pid = line.product.pk
-        lines_by_product.setdefault(pid, []).append(line)
-        entry = summary_map.setdefault(pid, {"quantity": 0, "total": Decimal("0.00")})
-        entry["quantity"] += line.quantity
-        entry["total"] += line.line_total
+        lines_by_product.setdefault(line.product.pk, []).append(line)
 
     wishlisted_ids = (
         set(
-            WishlistItem.objects.filter(user=request.user).values_list(
+            WishlistItem.objects.filter(user=request.user, product_id__in=[p.pk for p in products]).values_list(
                 "product_id", flat=True
             )
         )
@@ -221,8 +209,6 @@ class StoreHomeView(ListView):
                 "special_discount_products": discount_products,
                 "cart_lines": cart.items(),
                 "cart_subtotal": cart.subtotal,
-                "login_form": EmailLoginForm(),
-                "register_form": CustomerRegistrationForm(),
             }
         )
         return context
@@ -355,13 +341,16 @@ class CustomerProfileView(LoginRequiredMixin, View):
     def post(self, request):
         form = ProfileUpdateForm(request.POST, instance=request.user)
         if form.is_valid():
-            user = form.save()
+            with transaction.atomic():
+                user = form.save()
+                get_or_create_customer_for_user(user, phone=user.phone)
             if form.cleaned_data.get("new_password"):
                 update_session_auth_hash(request, user)
-            get_or_create_customer_for_user(user, phone=user.phone)
             messages.success(request, "Your profile information has been updated.")
             return redirect("store:profile")
 
+        # ModelForm validation can change the in-memory instance even on failure.
+        request.user.refresh_from_db()
         return render(
             request,
             self.template_name,
@@ -721,6 +710,14 @@ class BuyNowView(LoginRequiredMixin, View):
         return redirect("store:cart")
 
 
+def _missing_cart_line(request, cart, product_id):
+    message = "This cart item is no longer available. Please refresh your cart."
+    if _is_ajax(request):
+        return JsonResponse(_serialize_cart_payload(cart, product_id, message, ok=False), status=400)
+    messages.warning(request, message)
+    return redirect("store:cart")
+
+
 class CartUpdateView(LoginRequiredMixin, View):
     """Update quantity or remove a product line from the session cart."""
 
@@ -732,22 +729,16 @@ class CartUpdateView(LoginRequiredMixin, View):
         cart_key = request.POST.get("cart_key", "").strip()
         selected_size = request.POST.get("selected_size", "").strip()
 
+        cart_key = cart.line_key(product.pk, cart_key, selected_size)
         if not cart_key:
-            resolved_size = Cart.resolve_size(product, selected_size)
-            cart_key = Cart._make_key(product.pk, resolved_size)
-            if cart_key not in cart._cart:
-                # Fallback to first matching cart key for this product (e.g. inline card stepper)
-                for k in cart._cart.keys():
-                    if Cart._parse_key(k)[0] == product.pk:
-                        cart_key = k
-                        break
+            return _missing_cart_line(request, cart, product.pk)
 
         if delta_raw is not None:
             try:
                 delta = int(delta_raw)
             except (TypeError, ValueError):
                 delta = 0
-            current_qty = int(cart._cart.get(cart_key, 0))
+            current_qty = cart.quantity(cart_key)
             quantity = current_qty + delta
         else:
             try:
@@ -782,8 +773,13 @@ class CartRemoveView(LoginRequiredMixin, View):
 
     def post(self, request, product_id):
         cart = Cart(request)
-        cart_key = request.POST.get("cart_key", "").strip() or str(product_id)
-        cart.remove(cart_key)
+        cart_key = request.POST.get("cart_key", "").strip()
+        if cart_key:
+            if not cart.line_key(product_id, cart_key):
+                return _missing_cart_line(request, cart, product_id)
+            cart.remove(cart_key)
+        else:
+            cart.remove_product(product_id)
         msg = "Item removed from your cart."
         if _is_ajax(request):
             return JsonResponse(_serialize_cart_payload(cart, product_id, msg))

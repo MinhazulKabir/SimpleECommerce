@@ -24,10 +24,29 @@ class Cart:
     def __init__(self, request):
         self.session = request.session
         raw_cart = self.session.get(CART_SESSION_KEY)
-        if not isinstance(raw_cart, dict):
-            raw_cart = {}
-            self.session[CART_SESSION_KEY] = raw_cart
-        self._cart = raw_cart
+        self._cart = raw_cart if isinstance(raw_cart, dict) else {}
+        self._lines = None
+
+    def _save(self):
+        self._lines = None
+        if self._cart:
+            self.session[CART_SESSION_KEY] = self._cart
+        else:
+            self.session.pop(CART_SESSION_KEY, None)
+
+    def line_key(self, product_id, requested_key="", size=""):
+        """Resolve only existing lines belonging to this product."""
+        if requested_key:
+            if requested_key in self._cart and self._parse_key(requested_key)[0] == product_id:
+                return requested_key
+            return None
+        if size:
+            key = self._make_key(product_id, size)
+            return key if key in self._cart else None
+        return next((key for key in self._cart if self._parse_key(key)[0] == product_id), None)
+
+    def quantity(self, key):
+        return self._cart.get(key, 0)
 
     @staticmethod
     def _parse_key(key):
@@ -36,7 +55,7 @@ class Cart:
             pid_part, size_part = raw.split(":", 1)
         else:
             pid_part, size_part = raw, ""
-        if not pid_part.isdigit():
+        if len(pid_part) > 19 or not pid_part.isascii() or not pid_part.isdigit():
             return None, ""
         return int(pid_part), size_part
 
@@ -84,18 +103,16 @@ class Cart:
         else:
             self._cart[key] = clamped_qty
 
-        self.session.modified = True
+        self._save()
         return clamped_qty, was_capped, size
 
     def update_key(self, cart_key, product, quantity):
         """Update an exact cart key quantity (or remove if quantity <= 0)."""
-        pid, _ = self._parse_key(cart_key)
-        if pid != product.pk:
+        if not cart_key or not self.line_key(product.pk, cart_key):
             return 0, False
 
         if quantity <= 0:
-            self._cart.pop(cart_key, None)
-            self.session.modified = True
+            self.remove(cart_key)
             return 0, False
 
         remaining_stock = max(0, product.stock - self._other_sizes_qty(product.pk, cart_key))
@@ -105,25 +122,20 @@ class Cart:
             self._cart.pop(cart_key, None)
         else:
             self._cart[cart_key] = clamped_qty
-        self.session.modified = True
+        self._save()
         return clamped_qty, was_capped
 
-    def remove(self, key_or_product_id):
-        target = str(key_or_product_id)
-        if target in self._cart:
-            del self._cart[target]
-            self.session.modified = True
-            return
+    def remove(self, key):
+        if key in self._cart:
+            del self._cart[key]
+            self._save()
 
-        if target.isdigit():
-            pid_target = int(target)
-            matching_keys = [
-                k for k in list(self._cart.keys()) if self._parse_key(k)[0] == pid_target
-            ]
-            for k in matching_keys:
-                del self._cart[k]
-            if matching_keys:
-                self.session.modified = True
+    def remove_product(self, product_id):
+        keys = [key for key in self._cart if self._parse_key(key)[0] == product_id]
+        for key in keys:
+            del self._cart[key]
+        if keys:
+            self._save()
 
     def get_coupon_code(self):
         return (self.session.get(COUPON_SESSION_KEY) or "").strip().upper()
@@ -142,18 +154,21 @@ class Cart:
             self.session.modified = True
 
     def clear(self):
-        if CART_SESSION_KEY in self.session:
-            del self.session[CART_SESSION_KEY]
-            self.session.modified = True
         self.clear_coupon()
         self._cart = {}
+        self._save()
 
     @property
     def total_quantity(self):
         return sum(max(0, int(qty)) for qty in self._cart.values())
 
     def items(self):
-        """Return hydrated CartLine objects using a single Product query."""
+        """Reuse one product query per cart instance until a mutation."""
+        if self._lines is None:
+            self._lines = self._load_lines()
+        return self._lines
+
+    def _load_lines(self):
         if not self._cart:
             return []
 
@@ -179,7 +194,7 @@ class Cart:
         allocated_by_product = {}
         for key, pid, size, raw_qty in parsed_entries:
             product = products.get(pid)
-            if product is None:
+            if product is None or size != self.resolve_size(product, size):
                 stale_keys.append(key)
                 continue
 
@@ -211,7 +226,7 @@ class Cart:
         if stale_keys:
             for key in stale_keys:
                 self._cart.pop(key, None)
-            self.session.modified = True
+            self._save()
 
         return lines
 

@@ -41,7 +41,7 @@
         });
     });
 
-    document.querySelectorAll(".catalog-sort select").forEach((control) => {
+    document.querySelectorAll(".catalog-sort select, #per-page-select").forEach((control) => {
         control.addEventListener("change", () => control.form.requestSubmit());
     });
 
@@ -347,7 +347,9 @@
                     surface.focus();
                     if (act.cmd === "createLink") {
                         const url = window.prompt("Enter link URL (https://...):");
-                        if (url) document.execCommand("createLink", false, url);
+                        if (url && /^(https?:\/\/|mailto:|\/(?!\/))/i.test(url.trim())) {
+                            document.execCommand("createLink", false, url.trim());
+                        }
                     } else {
                         document.execCommand(act.cmd, false, null);
                     }
@@ -361,6 +363,11 @@
             });
         });
 
+        surface.addEventListener("paste", (event) => {
+            event.preventDefault();
+            document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
+        });
+        surface.addEventListener("drop", (event) => event.preventDefault());
         surface.addEventListener("input", () => {
             syncValue();
             refreshActiveStates();
@@ -417,7 +424,7 @@
     function escapeHtml(text) {
         const div = document.createElement("div");
         div.textContent = text == null ? "" : String(text);
-        return div.innerHTML;
+        return div.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#39;");
     }
 
     function showLiveToast(message, isError) {
@@ -798,7 +805,11 @@
                 const visibleRows = Array.from(tbody.querySelectorAll("tr")).filter(
                     (tr) => tr.style.display !== "none"
                 );
-                const escapeCsv = (val) => '"' + String(val).replace(/"/g, '""') + '"';
+                const escapeCsv = (val) => {
+                    // Spreadsheet apps may execute formulas even inside quoted CSV fields.
+                    const text = String(val).replace(/^[=+@-]/, "'$&");
+                    return '"' + text.replace(/"/g, '""') + '"';
+                };
                 const csvLines = [headers.map(escapeCsv).join(",")];
                 visibleRows.forEach((tr) => {
                     const cells = Array.from(tr.children)

@@ -10,23 +10,18 @@ from django.views.generic import FormView
 from store.services import get_or_create_customer_for_user
 
 from .forms import CustomerRegistrationForm, EmailLoginForm
+from .throttle import AuthThrottleMixin
 
 User = get_user_model()
 
 
-class MainLoginView(LoginView):
+class MainLoginView(AuthThrottleMixin, LoginView):
     """Unified login view routing staff to Admin Panel and customers to Storefront."""
 
     template_name = "accounts/login.html"
+    auth_action = "login"
     authentication_form = EmailLoginForm
     redirect_authenticated_user = False
-
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            if request.user.is_staff:
-                return redirect("panel:dashboard")
-            return redirect("store:home")
-        return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
         if self.request.user.is_staff:
@@ -34,18 +29,12 @@ class MainLoginView(LoginView):
         return reverse("store:home")
 
 
-class CustomerRegisterView(FormView):
+class CustomerRegisterView(AuthThrottleMixin, FormView):
     """Public sign-up page registering visitors with a Customer account."""
 
     template_name = "accounts/register.html"
+    auth_action = "register"
     form_class = CustomerRegistrationForm
-
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            if request.user.is_staff:
-                return redirect("panel:dashboard")
-            return redirect("store:home")
-        return super().dispatch(request, *args, **kwargs)
 
     @transaction.atomic
     def form_valid(self, form):
@@ -82,7 +71,7 @@ class CustomerRegisterView(FormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["next"] = self.request.GET.get("next", "")
+        context["next"] = self.request.POST.get("next") or self.request.GET.get("next", "")
         return context
 
 

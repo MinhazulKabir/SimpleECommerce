@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
+from accounts.forms import available_email, validate_new_password
 from store.models import (
     Category,
     Coupon,
@@ -13,6 +14,8 @@ from store.models import (
     Product,
 )
 from store.sanitize import sanitize_rich_html
+
+from .uploads import ProductImageField
 
 User = get_user_model()
 
@@ -51,7 +54,20 @@ class CategoryForm(StyledFormMixin, forms.ModelForm):
         }
 
 
+class RichTextWidget(forms.Textarea):
+    def format_value(self, value):
+        # The browser editor hydrates its editable surface from this text, even
+        # when another field failed validation and the form is being redisplayed.
+        return sanitize_rich_html(value)
+
+
 class ProductForm(StyledFormMixin, forms.ModelForm):
+    image = ProductImageField(
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        help_text="JPEG, PNG or WebP up to 5 MB and 16 megapixels.",
+    )
+
     class Meta:
         model = Product
         fields = (
@@ -78,16 +94,31 @@ class ProductForm(StyledFormMixin, forms.ModelForm):
             "discount_percent": forms.NumberInput(
                 attrs={"min": "0", "max": "95", "step": "0.01", "placeholder": "Optional % e.g. 15"}
             ),
-            "product_details": forms.Textarea(
-                attrs={"data-rich-editor": "true", "rows": 8}
-            ),
+            "product_details": RichTextWidget(attrs={"data-rich-editor": "true", "rows": 8}),
         }
+
+    def clean_sku(self):
+        return self.cleaned_data["sku"].strip().upper()
+
+    def clean_available_sizes(self):
+        sizes = [s.strip() for s in self.cleaned_data["available_sizes"].split(",") if s.strip()]
+        if any(len(size) > 64 for size in sizes):
+            raise ValidationError("Each product option must fit within 64 characters.")
+        return ", ".join(dict.fromkeys(sizes))
 
     def clean_product_details(self):
         return sanitize_rich_html(self.cleaned_data.get("product_details", ""))
 
 
 class CustomerForm(StyledFormMixin, forms.ModelForm):
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if self.instance.user_id and email != self.instance.email:
+            raise ValidationError("Linked customers must change email from their own profile.")
+        if not self.instance.user_id and User.objects.filter(email=email).exists():
+            raise ValidationError("This email belongs to an existing login.")
+        return email
+
     class Meta:
         model = Customer
         fields = ("full_name", "email", "phone", "city", "address", "is_active")
@@ -110,7 +141,9 @@ class CouponForm(StyledFormMixin, forms.ModelForm):
         widgets = {
             "code": forms.TextInput(attrs={"placeholder": "e.g. SAVE15"}),
             "valid_from": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
-            "valid_until": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "valid_until": forms.DateTimeInput(
+                attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -196,15 +229,22 @@ OrderItemFormSet = inlineformset_factory(
 )
 
 
-class PanelUserCreateForm(StyledFormMixin, forms.ModelForm):
+class StaffAccountForm(StyledFormMixin, forms.ModelForm):
+    def clean_email(self):
+        return available_email(self.cleaned_data["email"], self.instance.pk)
+
+
+class PanelUserCreateForm(StaffAccountForm):
     password = forms.CharField(
         label="Password",
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
-        min_length=6,
-        help_text="Minimum 6 characters.",
+        max_length=256,
+        strip=False,
+        help_text="At least 12 characters.",
     )
     confirm_password = forms.CharField(
         label="Confirm Password",
+        strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
 
@@ -214,14 +254,13 @@ class PanelUserCreateForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["role"].choices = [
-            c for c in User.Role.choices if c[0] != User.Role.CUSTOMER
-        ]
+        self.fields["role"].choices = [c for c in User.Role.choices if c[0] != User.Role.CUSTOMER]
 
     def clean(self):
         cleaned = super().clean()
         password = cleaned.get("password")
         confirm = cleaned.get("confirm_password")
+        validate_new_password(self, "password")
         if password and confirm and password != confirm:
             self.add_error("confirm_password", "Passwords do not match.")
         return cleaned
@@ -234,11 +273,12 @@ class PanelUserCreateForm(StyledFormMixin, forms.ModelForm):
         return user
 
 
-class PanelUserUpdateForm(StyledFormMixin, forms.ModelForm):
+class PanelUserUpdateForm(StaffAccountForm):
     new_password = forms.CharField(
         label="Reset Password (Optional)",
         required=False,
-        min_length=6,
+        max_length=256,
+        strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
         help_text="Leave blank to keep the existing password.",
     )
@@ -250,13 +290,19 @@ class PanelUserUpdateForm(StyledFormMixin, forms.ModelForm):
     def __init__(self, *args, current_user=None, **kwargs):
         self.current_user = current_user
         super().__init__(*args, **kwargs)
-        self.fields["role"].choices = [
-            c for c in User.Role.choices if c[0] != User.Role.CUSTOMER
-        ]
+        self.fields["role"].choices = [c for c in User.Role.choices if c[0] != User.Role.CUSTOMER]
 
     def clean(self):
         cleaned = super().clean()
+        validate_new_password(self, "new_password")
         if self.current_user and self.instance.pk == self.current_user.pk:
+            if (
+                cleaned.get("new_password")
+                or cleaned.get("email", self.instance.email) != self.instance.email
+            ):
+                raise ValidationError("Use My Profile to change your own password or email.")
+            if cleaned.get("role") != self.instance.role:
+                self.add_error("role", "You cannot change your own role.")
             if not cleaned.get("is_active"):
                 self.add_error("is_active", "You cannot deactivate your own active account.")
             if not cleaned.get("is_staff"):

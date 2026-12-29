@@ -1,0 +1,12 @@
+{% extends "panel/base.html" %}
+{% block title %}Please try again later | AuroraStore{% endblock %}
+{% block body %}
+<div class="auth-shell">
+    <main class="auth-card error-card">
+        <span class="badge badge-primary">Error 429</span>
+        <h1>Too many attempts</h1>
+        <p>Please wait 15 minutes before trying again.</p>
+        <a href="/" class="btn btn-primary">Back to AuroraStore</a>
+    </main>
+</div>
+{% endblock %}

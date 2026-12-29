@@ -19,3 +19,9 @@ __pycache__/
 # Static & Runtime Logs
 staticfiles/
 logs/*.log*
+
+# Store data, uploads and tooling caches
+*.sqlite3
+*.sqlite3-*
+media/
+.ruff_cache/

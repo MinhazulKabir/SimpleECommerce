@@ -48,8 +48,12 @@
                 <td data-label="Joined" data-sort-value="{{ account.date_joined|date:'Y-m-d H:i:s' }}">{{ account.date_joined|date:"M d, Y" }}</td>
                 <td data-label="Actions" class="cell-actions">
                     <div class="row-actions">
+                        {% if account.is_superuser and not request.user.is_superuser %}
+                        <span class="badge badge-neutral">Protected</span>
+                        {% elif account.pk == request.user.pk %}
+                        <a href="{% url 'panel:profile' %}" class="btn btn-secondary btn-sm">My Profile</a>
+                        {% else %}
                         <a href="{% url 'panel:user-update' account.pk %}" class="btn btn-secondary btn-sm">Edit</a>
-                        {% if account.pk != request.user.pk %}
                         <a href="{% url 'panel:user-delete' account.pk %}" class="btn btn-ghost-danger btn-sm">Delete</a>
                         {% endif %}
                     </div>

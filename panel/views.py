@@ -7,10 +7,25 @@ from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    TemplateView,
+    UpdateView,
+)
 
 from accounts.forms import ProfileUpdateForm
-from store.models import Category, Coupon, CourierSetting, Customer, Order, OrderItem, Product
+from store.models import (
+    Category,
+    Coupon,
+    CourierSetting,
+    Customer,
+    Order,
+    OrderItem,
+    Product,
+)
 from store.sanitize import sanitize_rich_html
 from store.services import save_order_with_items
 
@@ -453,8 +468,6 @@ class CustomerDeleteView(StaffRequiredMixin, SafeDeleteMixin, DeleteView):
     def _get_deletable_customer_user(self, customer):
         """Return the linked non-staff customer User account, if safe to delete."""
         linked_user = customer.user
-        if linked_user is None and customer.email:
-            linked_user = User.objects.filter(email=customer.email.strip().lower()).first()
         if (
             linked_user is not None
             and linked_user.pk != self.request.user.pk
@@ -733,7 +746,15 @@ class UserCreateView(AdminRoleRequiredMixin, PanelFormMessageMixin, CreateView):
     success_url = reverse_lazy("panel:user-list")
 
 
-class UserUpdateView(AdminRoleRequiredMixin, PanelFormMessageMixin, UpdateView):
+class StaffTargetMixin:
+    def get_queryset(self):
+        users = super().get_queryset().exclude(role=User.Role.CUSTOMER)
+        if not self.request.user.is_superuser:
+            users = users.filter(is_superuser=False)
+        return users
+
+
+class UserUpdateView(AdminRoleRequiredMixin, StaffTargetMixin, PanelFormMessageMixin, UpdateView):
     model = User
     form_class = PanelUserUpdateForm
     template_name = "panel/model_form.html"
@@ -751,7 +772,7 @@ class UserUpdateView(AdminRoleRequiredMixin, PanelFormMessageMixin, UpdateView):
         return kwargs
 
 
-class UserDeleteView(AdminRoleRequiredMixin, SafeDeleteMixin, DeleteView):
+class UserDeleteView(AdminRoleRequiredMixin, StaffTargetMixin, SafeDeleteMixin, DeleteView):
     model = User
     template_name = "panel/model_confirm_delete.html"
     page_title = "Delete User"

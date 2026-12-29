@@ -28,11 +28,14 @@ BLOCKED_CONTAINER_TAGS = {"script", "style", "iframe", "object", "embed", "svg"}
 
 def _is_safe_url(url):
     cleaned = (url or "").strip()
-    if not cleaned:
+    if not cleaned or "\\" in cleaned or any(ord(char) < 32 for char in cleaned):
         return False
     if cleaned.startswith("/"):
         return not cleaned.startswith("//")
-    parsed = urlparse(cleaned)
+    try:
+        parsed = urlparse(cleaned)
+    except ValueError:
+        return False
     return parsed.scheme.lower() in {"http", "https", "mailto"}
 
 

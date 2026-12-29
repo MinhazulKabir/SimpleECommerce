@@ -111,3 +111,34 @@ class SevenDayLoggingAndErrorHandlingTests(TestCase):
         self.assertEqual(not_found.status_code, 404)
         self.assertContains(not_found, "Page Not Found", status_code=404)
         self.assertContains(not_found, "Back to AuroraStore", status_code=404)
+
+
+class DeploymentSafetyTests(TestCase):
+    @override_settings(TRUSTED_PROXY_IPS=["10.0.0.1"])
+    def test_client_address_respects_only_configured_peer(self):
+        from .middleware import client_ip
+
+        request = RequestFactory().get("/", HTTP_X_REAL_IP="192.0.2.15")
+        self.assertEqual(client_ip(request), "127.0.0.1")
+        request.META["REMOTE_ADDR"] = "10.0.0.1"
+        self.assertEqual(client_ip(request), "192.0.2.15")
+        request.META["HTTP_X_REAL_IP"] = "invalid"
+        self.assertEqual(client_ip(request), "10.0.0.1")
+
+    def test_log_omits_customer_identity_and_query_string(self):
+        user = User.objects.create_user(email="private@example.org", full_name="Private")
+        self.client.force_login(user)
+        with self.assertLogs("app.errors", level="WARNING") as logs:
+            self.client.get("/missing/?q=personal-search")
+        text = " ".join(logs.output)
+        self.assertNotIn(user.email, text)
+        self.assertNotIn("personal-search", text)
+        self.assertIn("/missing/", text)
+
+    @override_settings(DEBUG=False)
+    def test_seed_disabled_in_production(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command("seed_db")

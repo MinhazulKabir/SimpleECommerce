@@ -1,25 +1,45 @@
 import logging
+from ipaddress import ip_address
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
+from django.utils.cache import add_never_cache_headers
 
 error_logger = logging.getLogger("app.errors")
 
 
-def _client_ip(request):
-    forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "-")
+def client_ip(request):
+    """Accept a single normalized address only from a configured direct proxy."""
+    peer = request.META.get("REMOTE_ADDR", "-")
+    if peer in settings.TRUSTED_PROXY_IPS:
+        try:
+            return str(ip_address(request.META.get("HTTP_X_REAL_IP", "")))
+        except ValueError:
+            pass
+    return peer
 
 
 def _user_label(request):
     user = getattr(request, "user", None)
     if user is not None and getattr(user, "is_authenticated", False):
-        email = getattr(user, "email", "") or str(user.pk)
-        return f"{email} (id={user.pk})"
+        return str(user.pk)
     return "anonymous"
+
+
+class PrivateResponseMiddleware:
+    """Keep account, cart and invoice responses out of browser and shared caches."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.user.is_authenticated:
+            add_never_cache_headers(response)
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return response
 
 
 class UserErrorLoggingMiddleware:
@@ -32,8 +52,8 @@ class UserErrorLoggingMiddleware:
         response = self.get_response(request)
 
         user_label = _user_label(request)
-        ip_addr = _client_ip(request)
-        path = request.get_full_path()
+        ip_addr = client_ip(request)
+        path = request.get_full_path().partition("?")[0]
 
         # Peek newly queued error messages without consuming them from session/cookies.
         storage = getattr(request, "_messages", None)
@@ -46,7 +66,7 @@ class UserErrorLoggingMiddleware:
                     path,
                     user_label,
                     ip_addr,
-                    msg.message,
+                    " ".join(str(msg.message).splitlines())[:250],
                 )
 
         if response.status_code >= 500:
@@ -79,9 +99,9 @@ class UserErrorLoggingMiddleware:
             "Unhandled %s | %s %s | user=%s | ip=%s | detail=%s",
             type(exception).__name__,
             request.method,
-            request.get_full_path(),
+            request.get_full_path().partition("?")[0],
             _user_label(request),
-            _client_ip(request),
+            client_ip(request),
             exception,
         )
         return None

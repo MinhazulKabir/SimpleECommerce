@@ -1,4 +1,8 @@
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.auth.models import (
+    AbstractBaseUser,
+    BaseUserManager,
+    PermissionsMixin,
+)
 from django.db import models
 from django.utils import timezone
 
@@ -89,3 +93,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         if len(parts) >= 2:
             return f"{parts[0][0]}{parts[1][0]}".upper()
         return source[:2].upper()
+
+
+class AuthWindow(models.Model):
+    """Short-lived authentication request counters shared by all app workers."""
+
+    key = models.CharField(primary_key=True, max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveIntegerField(default=0)

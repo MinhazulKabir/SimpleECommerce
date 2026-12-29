@@ -82,7 +82,10 @@ class StoreModelsAndSeedTests(TestCase):
         with self.assertRaises(IntegrityError):
             OrderItem.objects.create(order=order, product=p1, selected_size="Black", quantity=1)
 
-    def test_seed_db_is_idempotent_and_creates_working_admin(self):
+    @override_settings(DEBUG=True)
+    def test_seed_db_is_idempotent_and_preserves_logins(self):
+        existing = User.objects.create_user(email="admin@admin.com", full_name="Existing")
+        original = existing.password
         out = StringIO()
         call_command("seed_db", stdout=out)
         first_counts = (
@@ -102,10 +105,11 @@ class StoreModelsAndSeedTests(TestCase):
         )
         self.assertEqual(first_counts, second_counts)
 
-        admin = User.objects.get(email="admin@admin.com")
-        self.assertTrue(admin.is_staff)
-        self.assertTrue(admin.is_superuser)
-        self.assertTrue(admin.check_password("admin@admin.com"))
+        existing.refresh_from_db()
+        self.assertEqual(existing.password, original)
+        self.assertFalse(existing.is_staff)
+        self.assertEqual(User.objects.count(), 1)
+        self.assertTrue(Product.objects.exists())
 
 
 class StorefrontFullFlowTests(TestCase):
