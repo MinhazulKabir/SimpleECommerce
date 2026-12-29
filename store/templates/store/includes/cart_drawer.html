@@ -1,7 +1,7 @@
 {% load panel_tags %}
 {% if request.user.is_authenticated %}
 <div id="cart-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
-<aside id="cart-drawer" class="cart-drawer" aria-label="Shopping Cart">
+<aside id="cart-drawer" inert class="cart-drawer" aria-label="Shopping Cart">
     <div class="drawer-header">
         <h3>Your Cart (<span data-cart-count>{{ cart_count|default:0 }}</span>)</h3>
         <button id="cart-close-btn" type="button" class="btn btn-secondary btn-sm">Close</button>
@@ -73,13 +73,13 @@
     <div class="modal-card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
             <div style="display: flex; align-items: center; gap: 0.7rem;">
-                <span class="brand-mark">AS</span>
+                <span class="brand-mark" aria-hidden="true"></span>
                 <div>
                     <h2 id="modal-auth-title" style="margin: 0; font-size: 1.12rem;">Customer &amp; Admin Access</h2>
                     <span class="cell-sub">Sign in or register as a customer</span>
                 </div>
             </div>
-            <button id="auth-modal-close" type="button" class="btn btn-secondary btn-sm">&times;</button>
+            <button id="auth-modal-close" aria-label="Close" type="button" class="btn btn-secondary btn-sm">&times;</button>
         </div>
 
         <div class="auth-tabs">

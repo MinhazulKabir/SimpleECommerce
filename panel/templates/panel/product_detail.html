@@ -12,11 +12,7 @@
         </div>
     </div>
     <div class="card-body">
-        {% if product.image %}
-        <div style="margin-bottom: 1.25rem;">
-            <img src="{{ product.image.url }}" alt="{{ product.name }}" style="max-height: 220px; border-radius: 0.75rem; border: 1px solid var(--border); object-fit: contain; background: #ffffff; padding: 0.5rem;">
-        </div>
-        {% endif %}
+        <img src="{{ product|product_art }}" alt="{{ product.name }}" class="admin-product-art">
         <div class="detail-grid">
             <div class="detail-stat">
                 <div class="detail-stat-label">SKU</div>

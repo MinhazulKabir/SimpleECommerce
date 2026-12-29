@@ -161,12 +161,13 @@ class StorefrontFullFlowTests(TestCase):
             status=Product.Status.DRAFT,
         )
 
-    def test_home_page_has_moving_discount_strip_five_filters_and_dual_buttons(self):
+    def test_home_page_has_deal_carousel_five_filters_and_dual_buttons(self):
         response = self.client.get(reverse("store:home"))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Light 3D Storefront")
         self.assertNotContains(response, "Hidden Draft Item")
-        self.assertContains(response, "marquee-track-ltr")
+        self.assertContains(response, 'class="deal-track"')
+        self.assertContains(response, 'class="deal-art"')
         self.assertContains(response, "Cotton Polo Shirt")
         self.assertContains(response, "Add to Cart")
         self.assertContains(response, "Buy Now")
@@ -189,6 +190,30 @@ class StorefrontFullFlowTests(TestCase):
 
         disc_resp = self.client.get(reverse("store:home"), {"filter": "special_discount"})
         self.assertEqual([p.name for p in disc_resp.context["products"]], ["Cotton Polo Shirt"])
+
+    def test_catalog_filters_preserve_category_search_and_sort_but_reset_page(self):
+        response = self.client.get(reverse("store:home"), {
+            "category": self.category.slug, "q": "Cotton", "sort": "price_desc", "page": 1,
+        })
+        self.assertContains(
+            response,
+            f'href="?category={self.category.slug}&amp;q=Cotton&amp;sort=price_desc&amp;filter=in_stock#catalog"',
+        )
+        self.assertContains(response, "store/products/bag.webp")
+
+    def test_price_sort_uses_discounted_price_and_demo_art(self):
+        # The $100 shirt is $80 after discount, below the $90 monitor.
+        monitor = Product.objects.create(
+            category=self.category, name="UltraWide Monitor", sku="ELC-MN-102",
+            price=Decimal("90.00"), stock=1, status=Product.Status.ACTIVE,
+        )
+        for sort, expected in (
+            ("price_asc", [self.product_out, self.product_low, self.product_discounted, monitor]),
+            ("price_desc", [monitor, self.product_discounted, self.product_low, self.product_out]),
+        ):
+            response = self.client.get(reverse("store:home"), {"sort": sort})
+            self.assertEqual(list(response.context["products"]), expected)
+            self.assertContains(response, "store/products/ELC-MN-102.webp")
 
     def test_live_ajax_cart_multiplies_price_and_updates_drawer_and_buy_now(self):
         self.client.force_login(self.customer_user)

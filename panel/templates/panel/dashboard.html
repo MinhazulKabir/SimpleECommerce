@@ -107,11 +107,7 @@
                 {% for item in recently_sold_items %}
                 <div class="compact-row">
                     <div class="recent-sale-lead">
-                        {% if item.product.image %}
-                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="admin-thumb">
-                        {% else %}
-                        <div class="admin-thumb recent-sale-thumb-empty" aria-hidden="true">{{ item.product.name|slice:":1"|upper }}</div>
-                        {% endif %}
+                        <img src="{{ item.product|product_art }}" alt="" class="admin-thumb" loading="lazy">
                         <div>
                             <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
                                 <a href="{% url 'panel:product-detail' item.product.pk %}" class="compact-title">{{ item.product.name }}</a>

@@ -2,15 +2,7 @@
 <article class="product-card" data-product-scope>
     <div class="product-media-box">
         <a href="{% url 'store:product-detail' product.pk %}" class="product-media-link">
-            {% if product.image %}
-            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-media-img">
-            {% else %}
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <polyline points="21 15 16 10 5 21"/>
-            </svg>
-            {% endif %}
+            <img src="{{ product|product_art }}" alt="{{ product.name }}" class="product-media-img" loading="lazy">
         </a>
 
         {% if product.has_special_discount %}
@@ -26,9 +18,9 @@
                 class="wishlist-btn {% if product.is_wishlisted %}is-active{% endif %}"
                 data-wishlist-btn
                 aria-label="{% if product.is_wishlisted %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
-                title="Save to Wishlist"
+                title="{% if product.is_wishlisted %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
             >
-                <span data-heart-icon style="font-size: 1.15rem; line-height: 1;">{% if product.is_wishlisted %}&#9829;{% else %}&#9825;{% endif %}</span>
+                {% include "store/includes/heart.html" %}
             </button>
         </form>
         {% else %}
@@ -39,14 +31,14 @@
             aria-label="Login to save wishlist"
             title="Login to save to Wishlist"
         >
-            <span style="font-size: 1.15rem; line-height: 1;">&#9825;</span>
+            {% include "store/includes/heart.html" %}
         </a>
         {% endif %}
     </div>
 
     <div class="product-card-body">
         <div class="product-category-line">
-            <span class="badge badge-neutral">{{ product.category.name }}</span>
+            <span class="product-category">{{ product.category.name }}</span>
             {% if product.is_out_of_stock %}
             <span class="badge badge-danger">Stock Out</span>
             {% elif product.is_low_stock %}

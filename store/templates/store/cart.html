@@ -26,7 +26,7 @@
 {{ courier_rates|json_script:"courier-rates-data" }}
 {{ net_subtotal|json_script:"checkout-net-subtotal" }}
 
-<div class="dashboard-grid">
+<div class="dashboard-grid checkout-grid">
     <div class="stack-col">
         <section class="table-card">
             <div class="card-header">
@@ -47,9 +47,7 @@
                     <tr>
                         <td data-label="Product">
                             <div style="display: flex; align-items: center; gap: 0.7rem;">
-                                {% if line.product.image %}
-                                <img src="{{ line.product.image.url }}" alt="{{ line.product.name }}" class="admin-thumb">
-                                {% endif %}
+                                <img src="{{ line.product|product_art }}" alt="" class="admin-thumb" loading="lazy">
                                 <div>
                                     <a href="{% url 'store:product-detail' line.product.pk %}" class="cell-primary">{{ line.product.name }}</a>
                                     <span class="cell-sub">
@@ -67,7 +65,7 @@
                             {% endif %}
                         </td>
                         <td data-label="Quantity">
-                            <div style="display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                            <div class="cart-quantity">
                                 <form method="post" action="{% url 'store:cart-update' line.product.pk %}" style="margin: 0;">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{% url 'store:cart' %}">

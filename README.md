@@ -6,8 +6,12 @@ A production-ready Django e-commerce storefront and custom admin operations pane
 
 ## Features
 
+### Liquid Glass interface
+
+The storefront, account pages, error screens and operations panel share the theme in `panel/static/panel/css/admin.css`. DM Sans is served locally with its OFL license. Uploaded photos take priority over the demo product illustrations in `store/static/store/products/`. The `product_art` template filter selects the illustration or a generic bag when a product has no photo.
+
 ### Customer Storefront (`/`)
-- **Catalog & Merchandising**: Searchable and sortable product catalog with a scrolling **Special Discount** marquee and stock/discount filter tabs (`All Product`, `In Stock Only`, `Stock Out`, `Stock Out Soon`, `Special Discount`).
+- **Catalog & Merchandising**: Searchable and sortable product catalog with a swipeable **Special Discount** carousel and stock/discount filters (`All Products`, `In Stock Only`, `Stock Out`, `Stock Out Soon`, `Special Discount`). Featured sorts by review count. Choose Newest for recent additions or sort by the discounted price.
 - **Product Detail & Reviews**: Rich formatted product specifications (HTML-sanitized), variant/size selector chips, stock status badges, and verified-buyer-only star ratings and comments.
 - **Live AJAX Cart & Slide-Over Drawer**: Session-backed cart supporting separate line items per size/option, inline quantity steppers, stock clamping, and live subtotal updates.
 - **Wishlist & Saved Addresses**: One-click wishlist toggling and a multi-address book (`Home`, `Office`, `Permanent`, etc.) with Inside/Outside Dhaka courier zone pricing.

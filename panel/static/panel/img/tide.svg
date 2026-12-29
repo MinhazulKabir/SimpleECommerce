@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 340" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y2=".24">
+      <stop stop-color="#f1faff"/><stop offset=".35" stop-color="#d9eeff"/><stop offset=".63" stop-color="#9fd5ff"/><stop offset=".9" stop-color="#b7b5ff"/><stop offset="1" stop-color="#e4d4ff"/>
+    </linearGradient>
+    <linearGradient id="ice" x1=".25" y1=".23" x2=".7" y2=".8">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".36" stop-color="#ecffff" stop-opacity=".7"/><stop offset=".52" stop-color="#66d6ff"/><stop offset=".76" stop-color="#4e79fb"/><stop offset=".92" stop-color="#c79eff"/><stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1=".54" x2=".95" y2=".82">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".38" stop-color="#feffff"/><stop offset=".46" stop-color="#84eaff"/><stop offset=".6" stop-color="#fff"/><stop offset=".72" stop-color="#d1d8ff"/><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fbe4ff"/>
+    </linearGradient>
+    <linearGradient id="lilac" x2=".7" y2=".85">
+      <stop stop-color="#fff"/><stop offset=".35" stop-color="#a4dfff"/><stop offset=".67" stop-color="#668aff"/><stop offset=".8" stop-color="#d6aeff"/><stop offset=".91" stop-color="#ffebfd"/><stop offset="1" stop-color="#a2c6ff"/>
+    </linearGradient>
+    <linearGradient id="mist" x2=".98" y2=".12">
+      <stop stop-color="#e2f2ff"/><stop offset=".32" stop-color="#f2faff" stop-opacity=".85"/><stop offset=".62" stop-color="#e1f4ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="shine"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1280v340H0z"/>
+  <ellipse fill="url(#shine)" cx="897" cy="100" rx="403" ry="227"/>
+  <g stroke="url(#rim)">
+    <path fill="url(#ice)" opacity=".7" d="M0 128C377 60 466 484 821 98S1180 -77 1342 -55V404H0Z"/>
+    <path fill="url(#ice)" stroke-width="3" d="M0 218C427 487 606 253 753 116S945 -43 1288 88V427H0Z"/>
+    <path fill="url(#lilac)" opacity=".72" d="M285 368C698 374 739 -164 1048 48S1236 150 1366 53V425H285Z"/>
+    <path fill="url(#ice)" stroke-width="2" d="M0 313C482 453 591 83 816 117S1159 158 1330 -15V400H0Z"/>
+    <path fill="url(#lilac)" opacity=".67" d="M106 357C570 365 565 158 753 141S1088 511 1335 23V394H0Z"/>
+    <path fill="url(#ice)" stroke-width="3" d="M117 406C615 394 478 55 857 216S1143 107 1321 40V398Z"/>
+    <path fill="url(#rim)" opacity=".75" d="M153 408C536 467 572 54 834 212S1166 114 1312 62V422Z"/>
+    <path fill="url(#lilac)" opacity=".68" d="M470 411C788 54 950 528 1192 192Q1289 55 1323 76V414Z"/>
+    <path fill="url(#ice)" stroke-width="2" d="M764 420C1024 320 1058 519 1181 285Q1266 124 1350 170V420Z"/>
+  </g>
+  <path fill="url(#mist)" d="M0 0h1280v340H0z"/>
+  <ellipse fill="url(#shine)" cx="632" cy="238" rx="105" ry="49" opacity=".8"/>
+</svg>

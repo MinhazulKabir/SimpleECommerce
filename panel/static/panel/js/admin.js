@@ -21,10 +21,63 @@
     // Storefront mobile header menu
     const storeMenuBtn = document.getElementById("store-menu-btn");
     const storeMobileMenu = document.getElementById("store-mobile-menu");
+    function closeStoreMenu() {
+        storeMobileMenu?.classList.remove("is-open");
+        storeMenuBtn?.setAttribute("aria-expanded", "false");
+    }
+
     if (storeMenuBtn && storeMobileMenu) {
         storeMenuBtn.addEventListener("click", () => {
-            storeMobileMenu.classList.toggle("is-open");
+            const open = storeMobileMenu.classList.toggle("is-open");
+            storeMenuBtn.setAttribute("aria-expanded", String(open));
         });
+    }
+
+    const menus = document.querySelectorAll(".nav-dropdown");
+    document.addEventListener("click", (event) => {
+        if (!storeMenuBtn?.contains(event.target)) closeStoreMenu();
+        menus.forEach((menu) => {
+            if (!menu.contains(event.target)) menu.open = false;
+        });
+    });
+
+    document.querySelectorAll(".catalog-sort select").forEach((control) => {
+        control.addEventListener("change", () => control.form.requestSubmit());
+    });
+
+    // Keep native touch scrolling and keyboard navigation in sync with the dots.
+    const track = document.getElementById("deal-track");
+    const controls = document.querySelector(".deal-controls");
+    if (track && controls) {
+        const dots = document.querySelectorAll(".deal-dots span");
+        const current = () => Math.round(track.scrollLeft / track.clientWidth);
+        controls.hidden = false;
+        controls.querySelectorAll("button").forEach((button) => {
+            button.addEventListener("click", () => {
+                const next = (current() + Number(button.dataset.step) + dots.length) % dots.length;
+                track.scrollTo({
+                    left: next * track.clientWidth,
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+                });
+            });
+        });
+        track.addEventListener("scroll", () => {
+            const index = current();
+            dots.forEach((dot, i) => dot.classList.toggle("is-active", i === index));
+        });
+    }
+
+    // Keep keyboard focus inside the active storefront overlay.
+    let opener;
+    function setOverlayFocus(open, target) {
+        document.querySelectorAll(".store-header, .store-container, .store-footer").forEach((region) => {
+            region.inert = open;
+        });
+        if (open) {
+            target?.focus();
+        } else {
+            opener?.focus({ preventScroll: true });
+        }
     }
 
     // Slide-over Cart Drawer
@@ -33,9 +86,12 @@
     const cartCloseBtn = document.getElementById("cart-close-btn");
 
     function setCartDrawer(open) {
-        if (!cartDrawer || !cartBackdrop) return;
+        if (!cartDrawer || !cartBackdrop || open === cartDrawer.classList.contains("is-open")) return;
+        if (open) opener = document.activeElement;
         cartDrawer.classList.toggle("is-open", open);
+        cartDrawer.inert = !open;
         cartBackdrop.classList.toggle("is-open", open);
+        setOverlayFocus(open, cartCloseBtn);
         document.body.style.overflow = open ? "hidden" : "";
     }
 
@@ -58,14 +114,17 @@
 
     function openAuthModal(tab) {
         if (!authModal) return;
+        opener = document.activeElement;
         switchAuthTab(tab || "login");
         authModal.classList.add("is-open");
+        setOverlayFocus(true, authCloseBtn);
         document.body.style.overflow = "hidden";
     }
 
     function closeAuthModal() {
-        if (!authModal) return;
+        if (!authModal?.classList.contains("is-open")) return;
         authModal.classList.remove("is-open");
+        setOverlayFocus(false);
         document.body.style.overflow = "";
     }
 
@@ -90,6 +149,8 @@
 
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
+            closeStoreMenu();
+            menus.forEach((menu) => menu.open = false);
             setSidebar(false);
             setCartDrawer(false);
             closeAuthModal();
@@ -551,6 +612,7 @@
     }
 
     function triggerCartAnimation(sourceEl) {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         document.querySelectorAll("[data-open-cart]").forEach((cartBtn) => {
             cartBtn.classList.remove("is-cart-bouncing");
             void cartBtn.offsetWidth;
@@ -818,6 +880,7 @@
                         "aria-label",
                         data.wishlisted ? "Remove from wishlist" : "Add to wishlist"
                     );
+                    btn.title = btn.getAttribute("aria-label");
                     const icon = btn.querySelector("[data-heart-icon]");
                     if (icon) icon.innerHTML = data.wishlisted ? "&#9829;" : "&#9825;";
                     document.querySelectorAll("[data-wishlist-count]").forEach((el) => {

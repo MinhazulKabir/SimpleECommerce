@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <radialGradient id="glass" cx=".48" cy=".39" r=".6">
+      <stop stop-color="#efffff" stop-opacity=".12"/><stop offset=".54" stop-color="#ccedff" stop-opacity=".36"/><stop offset=".71" stop-color="#979bff" stop-opacity=".37"/><stop offset=".83" stop-color="#5b6aff" stop-opacity=".53"/><stop offset=".91" stop-color="#f2e7ff"/><stop offset=".96" stop-color="#89a7ff"/><stop offset="1" stop-color="#5b96ff"/>
+    </radialGradient>
+    <linearGradient id="sheen" x2=".15" y2="1">
+      <stop stop-color="white"/><stop offset=".16" stop-color="#c1fdff" stop-opacity=".75"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".65" stop-color="#e1eaff" stop-opacity="0"/><stop offset=".78" stop-color="#ffdef5" stop-opacity=".65"/><stop offset=".93" stop-color="#fff"/><stop offset="1" stop-color="#abceff"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="49" fill="url(#glass)" stroke="white"/>
+  <circle cx="50" cy="50" r="47" fill="url(#sheen)"/>
+  <ellipse fill="white" cx="32" cy="14" rx="12" ry="4" transform="rotate(-27 32 14)"/>
+  <path fill="white" d="M11 29Q-1 60 22 77Q5 55 11 29M83 76Q95 62 94 49Q89 70 69 84Z"/>
+</svg>

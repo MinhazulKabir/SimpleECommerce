@@ -24,9 +24,7 @@
             <tr>
                 <td data-label="Product" data-sort-value="{{ product.name|lower }}">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        {% if product.image %}
-                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="admin-thumb">
-                        {% endif %}
+                        <img src="{{ product|product_art }}" alt="" class="admin-thumb" loading="lazy">
                         <div>
                             <a href="{% url 'panel:product-detail' product.pk %}" class="cell-primary">{{ product.name }}</a>
                             <span class="cell-sub">

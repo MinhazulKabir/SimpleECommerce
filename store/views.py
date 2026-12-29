@@ -5,6 +5,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import Avg, Count, F, Q
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -123,7 +124,7 @@ def _annotate_product_cards(products, request, cart):
 
 
 class StoreHomeView(ListView):
-    """Main e-commerce storefront with moving discounts, stock filters, wishlist, and cart."""
+    """Main e-commerce storefront with featured deals, stock filters, wishlist, and cart."""
 
     model = Product
     template_name = "store/home.html"
@@ -131,7 +132,7 @@ class StoreHomeView(ListView):
     paginate_by = 12
 
     FILTER_TABS = (
-        ("all", "All Product"),
+        ("all", "All Products"),
         ("in_stock", "In Stock Only"),
         ("stock_out", "Stock Out"),
         ("stock_out_soon", "Stock Out Soon"),
@@ -139,9 +140,10 @@ class StoreHomeView(ListView):
     )
 
     SORT_MAP = {
-        "featured": ("Featured", "-created_at"),
-        "price_asc": ("Price: Low to High", "price"),
-        "price_desc": ("Price: High to Low", "-price"),
+        "featured": ("Featured", "-review_count"),
+        "newest": ("Newest", "-created_at"),
+        "price_asc": ("Price: Low to High", "sale_value"),
+        "price_desc": ("Price: High to Low", "-sale_value"),
         "name": ("Name (A-Z)", "name"),
     }
 
@@ -180,7 +182,13 @@ class StoreHomeView(ListView):
 
         sort_key = self.request.GET.get("sort", "featured").strip()
         order_field = self.SORT_MAP.get(sort_key, self.SORT_MAP["featured"])[1]
-        return queryset.order_by(order_field)
+        if order_field.lstrip("-") == "sale_value":
+            # Sort by the discounted amount. The common divisor of 100 is
+            # unnecessary for ordering and would truncate cents on SQLite.
+            queryset = queryset.alias(
+                sale_value=F("price") * (Decimal("100") - Coalesce("discount_percent", Decimal("0")))
+            )
+        return queryset.order_by(order_field, "pk")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

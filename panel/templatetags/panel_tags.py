@@ -1,6 +1,7 @@
 from urllib.parse import urlencode
 
 from django import template
+from django.templatetags.static import static
 
 register = template.Library()
 
@@ -58,3 +59,24 @@ def sort_indicator(current_sort, asc_key, desc_key):
     if current_sort == desc_key:
         return "▼"
     return "⇅"
+
+
+# Original illustrations for products supplied with the demo catalog.
+DEMO_ART = {
+    "ELC-LP-101", "ELC-MN-102", "ELC-SD-103", "AUD-HP-201", "AUD-MC-202",
+    "ACC-KB-301", "ACC-MS-302", "ACC-HB-303", "OFC-ST-401", "OFC-LT-402",
+    "SMT-PL-501", "SMT-BL-502",
+}
+
+
+@register.filter
+def product_art(product, placement=""):
+    """Prefer uploaded photos, with a generic shopping bag for unknown items."""
+    if product.image:
+        return product.image.url
+    name = product.sku if product.sku in DEMO_ART else "bag"
+    if name == "ELC-LP-101" and placement == "banner":
+        name = "pro"
+    elif product.name.lower() in ("lighting cable", "lightning cable"):
+        name = "cable"
+    return static(f"store/products/{name}.webp")
