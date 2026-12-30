@@ -4,7 +4,7 @@
 {% block store_title %}Invoice {{ order.order_number }} | AuroraStore{% endblock %}
 
 {% block store_content %}
-<div class="no-print" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+<div class="store-heading no-print">
     <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
         <a href="{% url 'store:my-orders' %}" class="btn btn-secondary">&larr; My Orders</a>
         <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary">Shop More</a>
@@ -96,7 +96,7 @@
             </table>
         </div>
 
-        <div class="checkout-summary-box" style="margin-top: 1.15rem; max-width: 380px; margin-left: auto;">
+        <div class="checkout-summary-box" style="max-width: 380px; margin-left: auto;">
             <div class="summary-row">
                 <span>Items Subtotal</span>
                 <strong>{{ order.subtotal_amount|default:order.total_amount|currency }}</strong>
@@ -118,7 +118,7 @@
         </div>
 
         {% if order.notes %}
-        <div class="detail-stat" style="margin-top: 1.15rem;">
+        <div class="detail-stat" style="margin-top: var(--gap);">
             <div class="detail-stat-label">Order Notes</div>
             <div style="margin-top: 0.25rem; font-size: 0.92rem;">{{ order.notes|linebreaksbr }}</div>
         </div>

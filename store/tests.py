@@ -205,6 +205,57 @@ class StorefrontFullFlowTests(TestCase):
         )
         self.assertContains(response, "store/products/bag.webp")
 
+    def test_search_and_category_show_results_without_unrelated_deals(self):
+        response = self.client.get(reverse("store:home"), {
+            "category": self.category.slug, "q": "Cable",
+        })
+        self.assertContains(response, "in Apparel &amp; Gear")
+        self.assertNotContains(response, 'class="deal-track"')
+        self.assertNotContains(response, "Cotton Polo Shirt")
+
+    def test_sold_out_discounts_are_not_promoted_or_orderable_by_guests(self):
+        self.product_out.discount_percent = Decimal("30")
+        self.product_out.save()
+        response = self.client.get(reverse("store:home"))
+        self.assertEqual(list(response.context["special_discount_products"]), [self.product_discounted])
+        filtered = self.client.get(reverse("store:home"), {"filter": "stock_out"})
+        self.assertContains(filtered, "Out of stock")
+        self.assertNotContains(filtered, "Add to Cart")
+        self.assertNotContains(filtered, "Buy Now")
+        detail = self.client.get(reverse("store:product-detail", args=[self.product_out.pk]))
+        self.assertContains(detail, "This product is currently out of stock.")
+
+    def test_wishlist_only_counts_visible_products_and_includes_ratings(self):
+        self.client.force_login(self.customer_user)
+        WishlistItem.objects.create(user=self.customer_user, product=self.draft_product)
+        ProductReview.objects.create(
+            user=self.other_user, product=self.product_low, rating=4, comment="Works well"
+        )
+        response = self.client.post(
+            reverse("store:wishlist-toggle", args=[self.product_low.pk]),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.json()["wishlist_count"], 1)
+        wishlist = self.client.get(reverse("store:wishlist"))
+        self.assertEqual(wishlist.context["wishlist_count"], 1)
+        self.assertNotContains(wishlist, self.draft_product.name)
+        self.assertContains(wishlist, "<strong>4.0</strong>")
+
+    def test_profile_forms_have_distinct_phone_labels(self):
+        self.client.force_login(self.customer_user)
+        response = self.client.get(reverse("store:profile"))
+        for field_id in ("id_phone", "address_phone"):
+            self.assertContains(response, f'id="{field_id}"', count=1)
+            self.assertContains(response, f'for="{field_id}"', count=1)
+
+    def test_order_history_pagination_includes_total(self):
+        self.client.force_login(self.customer_user)
+        buyer = Customer.objects.create(user=self.customer_user, full_name="Buyer", email=self.customer_user.email)
+        for _ in range(11):
+            Order.objects.create(customer=buyer)
+        response = self.client.get(reverse("store:my-orders"))
+        self.assertContains(response, "Page 1 of 2 &bull; 11 total")
+
     def test_price_sort_uses_discounted_price_and_demo_art(self):
         # The $100 shirt is $80 after discount, below the $90 monitor.
         monitor = Product.objects.create(

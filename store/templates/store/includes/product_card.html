@@ -1,171 +1,79 @@
 {% load panel_tags %}
 <article class="product-card" data-product-scope>
-    <div class="product-media-box">
-        <a href="{% url 'store:product-detail' product.pk %}" class="product-media-link">
-            <img src="{{ product|product_art }}" alt="{{ product.name }}" class="product-media-img" loading="lazy">
-        </a>
-
-        {% if product.has_special_discount %}
-        <span class="product-discount-badge">-{{ product.discount_label }}</span>
-        {% endif %}
-
-        {% if request.user.is_authenticated %}
-        <form method="post" action="{% url 'store:wishlist-toggle' product.pk %}" data-wishlist-form style="margin: 0;">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button
-                type="submit"
-                class="wishlist-btn {% if product.is_wishlisted %}is-active{% endif %}"
-                data-wishlist-btn
-                aria-label="{% if product.is_wishlisted %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
-                title="{% if product.is_wishlisted %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
-            >
-                {% include "store/includes/heart.html" %}
-            </button>
-        </form>
-        {% else %}
-        <a
-            href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
-            class="wishlist-btn"
-            data-open-auth="login"
-            aria-label="Login to save wishlist"
-            title="Login to save to Wishlist"
-        >
-            {% include "store/includes/heart.html" %}
-        </a>
-        {% endif %}
-    </div>
-
-    <div class="product-card-body">
-        <div class="product-category-line">
-            <span class="product-category">{{ product.category.name }}</span>
-            {% if product.is_out_of_stock %}
-            <span class="badge badge-danger">Stock Out</span>
-            {% elif product.is_low_stock %}
-            <span class="badge badge-warning">Only {{ product.stock }} left</span>
-            {% else %}
-            <span class="badge badge-success">In Stock ({{ product.stock }})</span>
-            {% endif %}
-        </div>
-
-        <h2 class="product-title">
-            <a href="{% url 'store:product-detail' product.pk %}">{{ product.name }}</a>
-        </h2>
-
-        <div class="rating-inline">
-            {% if product.review_count %}
-            <span class="star-fill">&#9733;</span>
-            <strong>{{ product.avg_rating|floatformat:1 }}</strong>
-            <span>({{ product.review_count }} review{{ product.review_count|pluralize }})</span>
-            {% else %}
-            <span>No ratings yet</span>
-            {% endif %}
-        </div>
-
-        <div class="product-price-row">
-            <span class="product-price">{{ product.effective_price|currency }}</span>
+    <div class="product-content">
+        <div class="product-media-box">
+            <a href="{% url 'store:product-detail' product.pk %}" class="product-media-link">
+                <img src="{{ product|product_art }}" alt="{{ product.name }}" class="product-media-img" loading="lazy">
+            </a>
             {% if product.has_special_discount %}
-            <span class="product-old-price">{{ product.price|currency }}</span>
+            <span class="product-discount-badge">{{ product.discount_label }}</span>
             {% endif %}
+            {% include "store/includes/wishlist_button.html" %}
         </div>
 
-        {% if product.size_list %}
-        <div class="size-picker" data-size-picker aria-label="Select size">
-            {% for size in product.size_list %}
-            <button
-                type="button"
-                class="size-chip {% if forloop.first %}is-selected{% endif %}"
-                data-size-choice="{{ size }}"
-            >
-                {{ size }}
-            </button>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        <div class="live-cart-status {% if not product.cart_qty %}hidden{% endif %}" data-product-cart-box="{{ product.pk }}">
-            <div class="live-cart-lines" data-cart-lines-list>
-                {% for cline in product.cart_lines %}
-                <div class="live-cart-size-row" data-cart-key="{{ cline.key }}">
-                    {% if cline.selected_size %}
-                    <span class="badge badge-neutral">Size {{ cline.selected_size }}</span>
-                    {% else %}
-                    <span class="cell-sub" style="margin: 0;">Qty</span>
-                    {% endif %}
-                    {% if request.user.is_authenticated and product.is_available %}
-                    <div class="inline-cart-stepper">
-                        <button
-                            type="button"
-                            class="qty-step-btn"
-                            data-inline-step="-1"
-                            data-cart-key="{{ cline.key }}"
-                            data-update-url="{% url 'store:cart-update' product.pk %}"
-                            aria-label="Decrease quantity in cart"
-                        >&minus;</button>
-                        <span class="qty-step-val">{{ cline.quantity }}</span>
-                        <button
-                            type="button"
-                            class="qty-step-btn"
-                            data-inline-step="1"
-                            data-cart-key="{{ cline.key }}"
-                            data-update-url="{% url 'store:cart-update' product.pk %}"
-                            aria-label="Increase quantity in cart"
-                        >+</button>
-                    </div>
-                    {% else %}
-                    <strong>&times; {{ cline.quantity }}</strong>
-                    {% endif %}
-                    <strong>{{ cline.line_total|currency }}</strong>
-                </div>
-                {% endfor %}
+        <div class="product-card-body">
+            <div class="product-category-line">
+                <span class="product-category">{{ product.category.name }}</span>
+                {% if product.is_out_of_stock %}
+                <span class="stock-label stock-out">Sold out</span>
+                {% elif product.is_low_stock %}
+                <span class="stock-label stock-low">Only {{ product.stock }} left</span>
+                {% else %}
+                <span class="stock-label">In stock ({{ product.stock }})</span>
+                {% endif %}
             </div>
-            <div class="live-cart-summary-row">
-                <span>In Cart: <strong data-cart-qty>{{ product.cart_qty|default:0 }}</strong></span>
-                <span>Total: <strong data-cart-total>{{ product.cart_total|currency }}</strong></span>
-            </div>
-        </div>
 
-        {% if request.user.is_authenticated %}
-            {% if product.is_available %}
+            <h2 class="product-title">
+                <a href="{% url 'store:product-detail' product.pk %}">{{ product.name }}</a>
+            </h2>
+
+            <div class="product-price-row">
+                <span class="product-price">{{ product.effective_price|currency }}</span>
+                {% if product.has_special_discount %}
+                <del class="product-old-price">{{ product.price|currency }}</del>
+                {% endif %}
+                {% if product.review_count %}
+                <span class="rating-inline">
+                    <span class="star-fill">&#9733;</span>
+                    <strong>{{ product.avg_rating|floatformat:1 }}</strong>
+                    <span>({{ product.review_count }}<span class="visually-hidden"> review{{ product.review_count|pluralize }}</span>)</span>
+                </span>
+                {% endif %}
+            </div>
+
+            {% if product.size_list and product.is_available %}
+            {% include "store/includes/size_picker.html" %}
+            {% endif %}
+
             <div class="product-actions-row">
-                <form method="post" action="{% url 'store:cart-add' product.pk %}" data-ajax-cart-form style="margin: 0;">
+                {% if not product.is_available %}
+                <button type="button" class="btn btn-secondary btn-sm" disabled>Out of stock</button>
+                {% elif request.user.is_authenticated %}
+                <form method="post" action="{% url 'store:cart-add' product.pk %}" data-ajax-cart-form>
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <input type="hidden" name="quantity" value="1">
                     <input type="hidden" name="selected_size" value="{{ product.size_list.0|default:'' }}">
-                    <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">Add to Cart</button>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        {% include "store/includes/cart_icon.html" %}<span>Add to Cart</span>
+                    </button>
                 </form>
-
-                <form method="post" action="{% url 'store:buy-now' product.pk %}" data-buy-now-form style="margin: 0;">
+                <form method="post" action="{% url 'store:buy-now' product.pk %}" data-buy-now-form>
                     {% csrf_token %}
                     <input type="hidden" name="quantity" value="1">
                     <input type="hidden" name="selected_size" value="{{ product.size_list.0|default:'' }}">
-                    <button type="submit" class="btn btn-buy-now btn-sm" style="width: 100%;">Buy Now</button>
+                    <button type="submit" class="btn btn-buy-now btn-sm">Buy Now</button>
                 </form>
-            </div>
-            {% else %}
-            <div class="product-actions-row">
-                <button type="button" class="btn btn-secondary btn-sm" disabled style="opacity: 0.6; cursor: not-allowed;">Add to Cart</button>
-                <button type="button" class="btn btn-secondary btn-sm" disabled style="opacity: 0.6; cursor: not-allowed;">Buy Now</button>
-            </div>
-            {% endif %}
-        {% else %}
-            <div class="product-actions-row">
-                <a
-                    href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
-                    class="btn btn-primary btn-sm"
-                    data-open-auth="login"
-                >
-                    Add to Cart
+                {% else %}
+                {% with next_url=request.get_full_path|urlencode %}
+                <a href="{% url 'accounts:login' %}?next={{ next_url }}" class="btn btn-primary btn-sm" data-open-auth="login">
+                    {% include "store/includes/cart_icon.html" %}<span>Add to Cart</span>
                 </a>
-                <a
-                    href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
-                    class="btn btn-buy-now btn-sm"
-                    data-open-auth="login"
-                >
-                    Buy Now
-                </a>
+                <a href="{% url 'accounts:login' %}?next={{ next_url }}" class="btn btn-buy-now btn-sm" data-open-auth="login">Buy Now</a>
+                {% endwith %}
+                {% endif %}
             </div>
-        {% endif %}
+        </div>
     </div>
+    {% include "store/includes/cart_status.html" %}
 </article>

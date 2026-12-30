@@ -1,0 +1,10 @@
+<div class="size-picker" data-size-picker role="group" aria-label="Select size or option">
+    {% for size in product.size_list %}
+    <button
+        type="button"
+        class="size-chip {% if forloop.first %}is-selected{% endif %}"
+        data-size-choice="{{ size }}"
+        aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+    >{{ size }}</button>
+    {% endfor %}
+</div>

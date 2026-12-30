@@ -36,7 +36,7 @@
                 </span>
             </a>
 
-            <div class="nav-section-label">Models</div>
+            <div class="nav-section-label">Store management</div>
             <a href="{% url 'panel:order-list' %}" class="nav-link {% if active_nav == 'orders' %}is-active{% endif %}">
                 <span class="nav-link-main">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -160,7 +160,7 @@
     <div class="main-wrapper">
         <header class="topbar">
             <div class="topbar-left">
-                <button id="sidebar-open-btn" class="menu-btn" type="button" aria-label="Open menu">
+                <button id="sidebar-open-btn" aria-expanded="false" aria-controls="admin-sidebar" class="menu-btn" type="button" aria-label="Open menu">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="3" y1="6" x2="21" y2="6"/>
                         <line x1="3" y1="12" x2="21" y2="12"/>
@@ -176,7 +176,7 @@
             </div>
 
             <div class="topbar-actions">
-                <a href="{% url 'store:home' %}" class="btn btn-storefront btn-sm" title="Browse live customer storefront">
+                <a href="{% url 'store:home' %}" class="btn btn-storefront btn-sm" title="Browse live customer storefront" aria-label="Visit Storefront">
                     <span class="storefront-dot" aria-hidden="true"></span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M3 9l1-5h16l1 5"/>

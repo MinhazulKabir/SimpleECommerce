@@ -60,6 +60,20 @@ class PanelViewsTests(TestCase):
         self.assertContains(response, "Wireless Keyboard")
         self.assertContains(response, "Electronics")
 
+    def test_staff_dashboard_does_not_link_to_admin_only_users(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("panel:dashboard"))
+        self.assertContains(response, "Users &amp; Roles")
+        self.assertNotContains(response, reverse("panel:user-list"))
+
+    def test_product_sort_matches_displayed_discounted_price(self):
+        self.client.force_login(self.admin)
+        self.product.discount_percent = Decimal("50")
+        self.product.save()
+        response = self.client.get(reverse("panel:product-list"), {"sort": "price_asc"})
+        self.assertEqual(list(response.context["products"]), [self.product, self.other_product])
+        self.assertContains(response, 'data-sort-dir="asc"')
+
     def test_product_crud_search_filter_and_protected_delete(self):
         self.client.force_login(self.admin)
 

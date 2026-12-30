@@ -13,9 +13,9 @@
             </div>
         </div>
 
-        <div class="auth-tabs" role="tablist">
+        <div class="auth-tabs">
             <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="auth-tab">Sign In</a>
-            <a href="{% url 'accounts:register' %}" class="auth-tab is-active">Register Customer</a>
+            <a href="{% url 'accounts:register' %}" class="auth-tab is-active" aria-current="page">Register</a>
         </div>
 
         {% if messages %}
@@ -37,7 +37,7 @@
 
             {% include "panel/includes/form_fields.html" %}
 
-            <div class="form-actions" style="margin-top: 1.25rem;">
+            <div class="form-actions">
                 <a href="{% url 'store:home' %}" class="btn btn-secondary">Back to Shop</a>
                 <button type="submit" class="btn btn-primary">Create Account &amp; Shop</button>
             </div>

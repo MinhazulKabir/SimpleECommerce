@@ -6,7 +6,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Avg, Count, F, Q
-from django.db.models.functions import Coalesce
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,6 +18,7 @@ from accounts.forms import ProfileUpdateForm
 from .cart import Cart
 from .forms import CheckoutForm, CustomerAddressForm, ProductReviewForm
 from .models import (
+    Category,
     Coupon,
     CourierSetting,
     CustomerAddress,
@@ -86,6 +86,15 @@ def _serialize_cart_payload(cart, product_id=None, message="", ok=True):
     }
 
 
+def _catalog_products():
+    """Use the same prices, categories and ratings in every product grid."""
+    return (
+        Product.objects.select_related("category")
+        .filter(status=Product.Status.ACTIVE)
+        .annotate(avg_rating=Avg("reviews__rating"), review_count=Count("reviews"))
+    )
+
+
 def _annotate_product_cards(products, request, cart):
     """Attach live per-size cart lines, totals, and wishlist state onto Products."""
     lines_by_product = {}
@@ -136,14 +145,7 @@ class StoreHomeView(ListView):
     }
 
     def get_queryset(self):
-        queryset = (
-            Product.objects.select_related("category")
-            .filter(status=Product.Status.ACTIVE)
-            .annotate(
-                avg_rating=Avg("reviews__rating"),
-                review_count=Count("reviews", distinct=True),
-            )
-        )
+        queryset = _catalog_products()
 
         query = self.request.GET.get("q", "").strip()
         if query:
@@ -171,11 +173,7 @@ class StoreHomeView(ListView):
         sort_key = self.request.GET.get("sort", "featured").strip()
         order_field = self.SORT_MAP.get(sort_key, self.SORT_MAP["featured"])[1]
         if order_field.lstrip("-") == "sale_value":
-            # Sort by the discounted amount. The common divisor of 100 is
-            # unnecessary for ordering and would truncate cents on SQLite.
-            queryset = queryset.alias(
-                sale_value=F("price") * (Decimal("100") - Coalesce("discount_percent", Decimal("0")))
-            )
+            queryset = queryset.alias(sale_value=Product.price_sort_expression())
         return queryset.order_by(order_field, "pk")
 
     def get_context_data(self, **kwargs):
@@ -192,18 +190,27 @@ class StoreHomeView(ListView):
         if current_sort not in self.SORT_MAP:
             current_sort = "featured"
 
-        discount_products = list(
-            Product.objects.select_related("category")
-            .filter(status=Product.Status.ACTIVE, discount_percent__gt=0)
-            .order_by("-discount_percent", "-created_at")[:12]
-        )
+        category_slug = self.request.GET.get("category", "").strip()
+        category_name = ""
+        if category_slug:
+            category_name = Category.objects.filter(slug=category_slug).values_list("name", flat=True).first()
+        search_query = self.request.GET.get("q", "").strip()
+
+        # Keep the results in focus after a search or filter change.
+        discount_products = []
+        if not (search_query or category_slug) and active_filter == "all" and context["page_obj"].number == 1:
+            discount_products = (
+                Product.objects.filter(status=Product.Status.ACTIVE, discount_percent__gt=0, stock__gt=0)
+                .order_by("-discount_percent", "-created_at")[:12]
+            )
 
         context.update(
             {
                 "filter_tabs": self.FILTER_TABS,
                 "active_filter": active_filter,
-                "active_category": self.request.GET.get("category", "").strip(),
-                "search_query": self.request.GET.get("q", "").strip(),
+                "active_category": category_slug,
+                "category_name": category_name or category_slug,
+                "search_query": search_query,
                 "current_sort": current_sort,
                 "sort_choices": [(k, v[0]) for k, v in self.SORT_MAP.items()],
                 "special_discount_products": discount_products,
@@ -220,14 +227,7 @@ class ProductDetailView(View):
     template_name = "store/product_detail.html"
 
     def get(self, request, pk):
-        product = get_object_or_404(
-            Product.objects.select_related("category").annotate(
-                avg_rating=Avg("reviews__rating"),
-                review_count=Count("reviews", distinct=True),
-            ),
-            pk=pk,
-            status=Product.Status.ACTIVE,
-        )
+        product = get_object_or_404(_catalog_products(), pk=pk)
         cart = Cart(request)
         _annotate_product_cards([product], request, cart)
 
@@ -249,13 +249,7 @@ class ProductDetailView(View):
         )
 
         related_products = list(
-            Product.objects.select_related("category")
-            .filter(category=product.category, status=Product.Status.ACTIVE)
-            .exclude(pk=product.pk)
-            .annotate(
-                avg_rating=Avg("reviews__rating"),
-                review_count=Count("reviews", distinct=True),
-            )[:4]
+            _catalog_products().filter(category=product.category).exclude(pk=product.pk)[:4]
         )
         _annotate_product_cards(related_products, request, cart)
 
@@ -324,6 +318,7 @@ class CustomerProfileView(LoginRequiredMixin, View):
             "profile_form": profile_form or ProfileUpdateForm(instance=request.user),
             "address_form": address_form
             or CustomerAddressForm(
+                auto_id="address_%s",
                 initial={
                     "phone": customer.phone or request.user.phone,
                     "is_inside_dhaka": "True",
@@ -453,11 +448,9 @@ class WishlistListView(LoginRequiredMixin, View):
 
     def get(self, request):
         cart = Cart(request)
-        wishlist_items = WishlistItem.objects.select_related("product__category").filter(
-            user=request.user,
-            product__status=Product.Status.ACTIVE,
+        products = list(
+            _catalog_products().filter(wishlisted_by__user=request.user).order_by("-wishlisted_by__created_at")
         )
-        products = [item.product for item in wishlist_items]
         _annotate_product_cards(products, request, cart)
         return render(
             request,
@@ -490,7 +483,7 @@ class WishlistToggleView(LoginRequiredMixin, View):
                 {
                     "ok": True,
                     "wishlisted": wishlisted,
-                    "wishlist_count": WishlistItem.objects.filter(user=request.user).count(),
+                    "wishlist_count": request.user.wishlist_items.filter(product__status=Product.Status.ACTIVE).count(),
                     "message": msg,
                 }
             )

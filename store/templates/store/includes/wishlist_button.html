@@ -1,0 +1,20 @@
+{% if request.user.is_authenticated %}
+<form method="post" action="{% url 'store:wishlist-toggle' product.pk %}" data-wishlist-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button
+        type="submit"
+        class="wishlist-btn {% if product.is_wishlisted %}is-active{% endif %}"
+        data-wishlist-btn
+        aria-label="{% if product.is_wishlisted %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
+        title="{% if product.is_wishlisted %}Remove from wishlist{% else %}Add to wishlist{% endif %}"
+    >
+        {% include "store/includes/heart.html" %}
+    </button>
+</form>
+{% else %}
+<a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
+   class="wishlist-btn" data-open-auth="login" aria-label="Sign in to save to wishlist" title="Sign in to save to wishlist">
+    {% include "store/includes/heart.html" %}
+</a>
+{% endif %}

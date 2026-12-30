@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -156,6 +157,11 @@ class Product(TimeStampedModel):
     @property
     def has_special_discount(self):
         return bool(self.discount_percent is not None and self.discount_percent > 0)
+
+    @staticmethod
+    def price_sort_expression():
+        # Omitting the common divisor keeps cents intact on SQLite.
+        return F("price") * (Decimal("100") - Coalesce("discount_percent", Decimal("0")))
 
     @property
     def effective_price(self):

@@ -36,8 +36,10 @@
         <button type="button" aria-label="Previous deal" aria-controls="deal-track" data-step="-1">{% include "store/includes/chevron.html" %}</button>
         <button type="button" aria-label="Next deal" aria-controls="deal-track" data-step="1">{% include "store/includes/chevron.html" %}</button>
     </div>
-    <div class="deal-dots" aria-hidden="true">
-        {% for deal in special_discount_products %}<span {% if forloop.first %}class="is-active"{% endif %}></span>{% endfor %}
+    <div class="deal-dots" hidden>
+        {% for deal in special_discount_products %}
+        <button type="button" aria-label="Show deal {{ forloop.counter }} of {{ special_discount_products|length }}" aria-controls="deal-track" aria-current="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+        {% endfor %}
     </div>
     {% endif %}
 </section>
@@ -46,9 +48,11 @@
 <section id="catalog" aria-label="Product Catalog">
     {% if search_query or active_category %}
     <div class="catalog-summary">
-        <h1>{{ paginator.count }} result{{ paginator.count|pluralize }}{% if search_query %} for “{{ search_query }}”{% endif %}{% if active_category %} in {{ active_category }}{% endif %}</h1>
+        <h1>{{ paginator.count }} result{{ paginator.count|pluralize }}{% if search_query %} for “{{ search_query }}”{% endif %}{% if active_category %} in {{ category_name }}{% endif %}</h1>
         <a href="{% url 'store:home' %}#catalog">Clear filters &times;</a>
     </div>
+    {% else %}
+    <h1 class="visually-hidden">Product catalog</h1>
     {% endif %}
     <div class="catalog-tools">
         <nav class="filter-tabs-bar" aria-label="Product Stock & Discount Filters">
@@ -105,7 +109,7 @@
     </div>
 
     {% if is_paginated %}
-    <div class="table-card" style="margin-top: 1.5rem;">
+    <div class="table-card">
         <div class="pagination-bar">
             <span>Page {{ page_obj.number }} of {{ paginator.num_pages }} &bull; {{ paginator.count }} products</span>
             <div class="pagination-links">
@@ -122,9 +126,19 @@
     {% else %}
     <div class="card">
         <div class="empty-state">
+            {% if search_query or active_category or active_filter != "all" %}
             <h3>No products match this filter</h3>
             <p>Try switching back to All Products or clearing your search.</p>
             <a href="{% url 'store:home' %}#catalog" class="btn btn-primary">All Products</a>
+            {% else %}
+            <h3>No products available yet</h3>
+            {% if request.user.is_staff %}
+            <p>Add a product and set its status to active to list it here.</p>
+            <a href="{% url 'panel:product-create' %}" class="btn btn-primary">Add Product</a>
+            {% else %}
+            <p>Please check back soon for new arrivals.</p>
+            {% endif %}
+            {% endif %}
         </div>
     </div>
     {% endif %}

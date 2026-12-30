@@ -169,8 +169,8 @@ class ProductListView(StaffRequiredMixin, ModelListMixin, ListView):
         "-name": ("Name (Z-A)", "-name"),
         "category": ("Category (A-Z)", "category__name"),
         "-category": ("Category (Z-A)", "-category__name"),
-        "price_desc": ("Price: High to Low", "-price"),
-        "price_asc": ("Price: Low to High", "price"),
+        "price_desc": ("Price: High to Low", "-sale_value"),
+        "price_asc": ("Price: Low to High", "sale_value"),
         "stock_asc": ("Stock: Low to High", "stock"),
         "stock_desc": ("Stock: High to Low", "-stock"),
         "status": ("Status (A-Z)", "status"),
@@ -181,7 +181,7 @@ class ProductListView(StaffRequiredMixin, ModelListMixin, ListView):
     create_label = "Add Product"
 
     def get_base_queryset(self):
-        return super().get_base_queryset().select_related("category")
+        return super().get_base_queryset().select_related("category").alias(sale_value=Product.price_sort_expression())
 
     @staticmethod
     def _filter_by_stock(queryset, value):

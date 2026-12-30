@@ -1,5 +1,5 @@
 from store.cart import Cart
-from store.models import Category, WishlistItem
+from store.models import Category, Product
 
 
 def storefront_context(request):
@@ -9,7 +9,7 @@ def storefront_context(request):
 
     user = getattr(request, "user", None)
     wishlist_count = (
-        WishlistItem.objects.filter(user=user).count()
+        user.wishlist_items.filter(product__status=Product.Status.ACTIVE).count()
         if user and user.is_authenticated
         else 0
     )
@@ -17,5 +17,5 @@ def storefront_context(request):
     return {
         "cart_count": Cart(request).total_quantity,
         "wishlist_count": wishlist_count,
-        "header_categories": Category.objects.filter(is_active=True).order_by("name")[:6],
+        "header_categories": Category.objects.filter(is_active=True).order_by("name"),
     }

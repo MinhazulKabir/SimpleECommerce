@@ -8,12 +8,17 @@
     const closeBtn = document.getElementById("sidebar-close-btn");
 
     function setSidebar(open) {
-        if (!sidebar || !backdrop) return;
+        if (!sidebar || !backdrop || open === sidebar.classList.contains("is-open")) return;
         sidebar.classList.toggle("is-open", open);
         backdrop.classList.toggle("is-open", open);
+        openBtn.setAttribute("aria-expanded", String(open));
+        document.querySelector(".main-wrapper").inert = open;
         document.body.style.overflow = open ? "hidden" : "";
+        (open ? closeBtn : openBtn).focus({ preventScroll: true });
     }
 
+    // A desktop sidebar stays visible and should never lock page scrolling.
+    matchMedia("(max-width: 960px)").addEventListener("change", () => setSidebar(false));
     if (openBtn) openBtn.addEventListener("click", () => setSidebar(true));
     if (closeBtn) closeBtn.addEventListener("click", () => setSidebar(false));
     if (backdrop) backdrop.addEventListener("click", () => setSidebar(false));
@@ -33,6 +38,7 @@
         });
     }
 
+    matchMedia("(max-width: 1100px)").addEventListener("change", closeStoreMenu);
     const menus = document.querySelectorAll(".nav-dropdown");
     document.addEventListener("click", (event) => {
         if (!storeMenuBtn?.contains(event.target)) closeStoreMenu();
@@ -48,22 +54,27 @@
     // Keep native touch scrolling and keyboard navigation in sync with the dots.
     const track = document.getElementById("deal-track");
     const controls = document.querySelector(".deal-controls");
-    if (track && controls) {
-        const dots = document.querySelectorAll(".deal-dots span");
+    const dotBar = document.querySelector(".deal-dots");
+    if (track && controls && dotBar) {
+        const dots = dotBar.querySelectorAll("button");
         const current = () => Math.round(track.scrollLeft / track.clientWidth);
+        const showDeal = (index) => {
+            track.scrollTo({
+                left: index * track.clientWidth,
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+            });
+        };
         controls.hidden = false;
+        dotBar.hidden = false;
         controls.querySelectorAll("button").forEach((button) => {
             button.addEventListener("click", () => {
-                const next = (current() + Number(button.dataset.step) + dots.length) % dots.length;
-                track.scrollTo({
-                    left: next * track.clientWidth,
-                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-                });
+                showDeal((current() + Number(button.dataset.step) + dots.length) % dots.length);
             });
         });
+        dots.forEach((dot, i) => dot.addEventListener("click", () => showDeal(i)));
         track.addEventListener("scroll", () => {
             const index = current();
-            dots.forEach((dot, i) => dot.classList.toggle("is-active", i === index));
+            dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === index)));
         });
     }
 
@@ -108,7 +119,11 @@
     const tabPanels = document.querySelectorAll("[data-auth-panel]");
 
     function switchAuthTab(target) {
-        tabButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.authTab === target));
+        tabButtons.forEach((button) => {
+            const selected = button.dataset.authTab === target;
+            button.classList.toggle("is-active", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
         tabPanels.forEach((p) => p.classList.toggle("hidden", p.dataset.authPanel !== target));
     }
 
@@ -149,8 +164,12 @@
 
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
+            if (storeMobileMenu?.classList.contains("is-open")) storeMenuBtn.focus();
             closeStoreMenu();
-            menus.forEach((menu) => menu.open = false);
+            menus.forEach((menu) => {
+                if (menu.open) menu.querySelector("summary").focus();
+                menu.open = false;
+            });
             setSidebar(false);
             setCartDrawer(false);
             closeAuthModal();
@@ -390,10 +409,13 @@
     document.querySelectorAll("[data-size-picker]").forEach((picker) => {
         const card = picker.closest("[data-product-scope]");
         const sizeInputs = card ? card.querySelectorAll('input[name="selected_size"]') : [];
-        picker.querySelectorAll("[data-size-choice]").forEach((chip) => {
+        const choices = picker.querySelectorAll("[data-size-choice]");
+        choices.forEach((chip) => {
             chip.addEventListener("click", () => {
-                picker.querySelectorAll("[data-size-choice]").forEach((c) => c.classList.remove("is-selected"));
-                chip.classList.add("is-selected");
+                choices.forEach((choice) => {
+                    choice.classList.toggle("is-selected", choice === chip);
+                    choice.setAttribute("aria-pressed", String(choice === chip));
+                });
                 sizeInputs.forEach((inp) => {
                     inp.value = chip.dataset.sizeChoice;
                 });
@@ -427,30 +449,19 @@
         return div.innerHTML.replaceAll('"', "&quot;").replaceAll("'", "&#39;");
     }
 
-    function showLiveToast(message, isError) {
-        if (!message) return;
-        let container = document.getElementById("live-toast-stack");
-        if (!container) {
-            container = document.querySelector(".store-container .messages-stack");
-            if (!container) {
-                const storeMain = document.querySelector(".store-container");
-                if (!storeMain) return;
-                container = document.createElement("div");
-                container.id = "live-toast-stack";
-                container.className = "messages-stack";
-                storeMain.prepend(container);
-            }
-        }
-        container.innerHTML = "";
+    const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    let toastTimeout;
+    function showLiveToast(message, isError = false) {
+        const container = document.getElementById("live-toast-stack");
+        if (!message || !container) return;
         const alert = document.createElement("div");
         alert.className = "alert " + (isError ? "alert-warning" : "alert-success");
-        alert.setAttribute("role", "alert");
-        alert.innerHTML =
-            "<span>" +
-            escapeHtml(message) +
-            '</span><button type="button" class="alert-close" aria-label="Dismiss">&times;</button>';
-        alert.querySelector(".alert-close").addEventListener("click", () => alert.remove());
-        container.appendChild(alert);
+        alert.innerHTML = '<span></span><button type="button" class="alert-close" aria-label="Dismiss">&times;</button>';
+        alert.querySelector("span").textContent = message;
+        alert.querySelector("button").addEventListener("click", () => alert.remove());
+        container.replaceChildren(alert);
+        clearTimeout(toastTimeout);
+        if (!isError) toastTimeout = setTimeout(() => alert.remove(), 3500);
     }
 
     function renderDrawerItems(items) {
@@ -504,8 +515,6 @@
                     escapeHtml(item.update_url) +
                     '" data-cart-key="' +
                     escapeHtml(item.key) +
-                    '" data-current-qty="' +
-                    item.quantity +
                     '" aria-label="Decrease quantity">&minus;</button>' +
                     '<span class="qty-step-val">' +
                     item.quantity +
@@ -514,8 +523,6 @@
                     escapeHtml(item.update_url) +
                     '" data-cart-key="' +
                     escapeHtml(item.key) +
-                    '" data-current-qty="' +
-                    item.quantity +
                     '" aria-label="Increase quantity">+</button>' +
                     "</div>" +
                     "<strong>" +
@@ -602,7 +609,7 @@
                         (acc, it) => acc + parseFloat(String(it.line_total).replace(/[^0-9.-]/g, "") || 0),
                         0
                     );
-                    totalEl.textContent = "$" + sum.toFixed(2);
+                    totalEl.textContent = currency.format(sum);
                 }
             } else {
                 box.classList.add("hidden");
@@ -687,7 +694,8 @@
                 }
                 showLiveToast(data.message, !data.ok);
             } catch (err) {
-                form.submit();
+                // The POST may have succeeded even if the response was lost.
+                showLiveToast("Could not confirm the update. Refresh to check your cart.", true);
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
             }
@@ -769,6 +777,10 @@
                     });
 
                     th.dataset.sortDir = nextDir;
+                    const sortControl = document.getElementById("toolbar-sort");
+                    if (sortControl) {
+                        sortControl.value = nextDir === "asc" ? th.dataset.sortAsc : th.dataset.sortDesc;
+                    }
                     link.classList.add("is-sorted");
                     const arrow = link.querySelector(".sort-arrow");
                     if (arrow) arrow.textContent = nextDir === "asc" ? "▲" : "▼";
@@ -844,9 +856,7 @@
             body.append("csrfmiddlewaretoken", getCsrfToken());
             body.append("cart_key", btn.dataset.cartKey || "");
             if (stepBtn) {
-                const current = parseInt(stepBtn.dataset.currentQty || "1", 10);
-                const delta = parseInt(stepBtn.dataset.drawerStep || "0", 10);
-                body.append("quantity", String(current + delta));
+                body.append("delta", stepBtn.dataset.drawerStep);
             }
 
             try {
@@ -871,6 +881,7 @@
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
             const btn = form.querySelector("[data-wishlist-btn]");
+            btn.disabled = true;
             try {
                 const response = await fetch(form.action, {
                     method: "POST",
@@ -885,22 +896,31 @@
                     return;
                 }
                 const data = await response.json();
-                if (data.ok && btn) {
-                    btn.classList.toggle("is-active", Boolean(data.wishlisted));
-                    btn.setAttribute(
-                        "aria-label",
-                        data.wishlisted ? "Remove from wishlist" : "Add to wishlist"
-                    );
-                    btn.title = btn.getAttribute("aria-label");
-                    const icon = btn.querySelector("[data-heart-icon]");
-                    if (icon) icon.innerHTML = data.wishlisted ? "&#9829;" : "&#9825;";
-                    document.querySelectorAll("[data-wishlist-count]").forEach((el) => {
-                        el.textContent = String(data.wishlist_count || 0);
-                    });
-                    showLiveToast(data.message, false);
+                if (!data.ok) {
+                    showLiveToast(data.message, true);
+                    return;
                 }
+                btn.classList.toggle("is-active", data.wishlisted);
+                btn.title = data.wishlisted ? "Remove from wishlist" : "Add to wishlist";
+                btn.setAttribute("aria-label", btn.title);
+                document.querySelectorAll("[data-wishlist-count]").forEach((el) => {
+                    el.textContent = String(data.wishlist_count);
+                });
+                const grid = form.closest("[data-wishlist-grid]");
+                if (grid && !data.wishlisted) {
+                    const card = form.closest(".product-card");
+                    const adjacent = card.nextElementSibling || card.previousElementSibling;
+                    card.remove();
+                    grid.hidden = !grid.childElementCount;
+                    const empty = document.querySelector("[data-empty-wishlist]");
+                    empty.hidden = !grid.hidden;
+                    (adjacent?.querySelector("[data-wishlist-btn]") || empty.querySelector("a")).focus({ preventScroll: true });
+                }
+                showLiveToast(data.message);
             } catch (err) {
-                form.submit();
+                showLiveToast("Could not confirm the update. Refresh to check your wishlist.", true);
+            } finally {
+                btn.disabled = false;
             }
         });
     });
@@ -934,28 +954,20 @@
                 card.classList.toggle("is-selected", Boolean(radio && radio.checked));
             });
 
-            if (courierDisplay) courierDisplay.textContent = "$" + charge.toFixed(2);
-            if (totalDisplay) totalDisplay.textContent = "$" + grandTotal.toFixed(2);
-            if (placeOrderTotal) placeOrderTotal.textContent = "$" + grandTotal.toFixed(2);
+            if (courierDisplay) courierDisplay.textContent = currency.format(charge);
+            if (totalDisplay) totalDisplay.textContent = currency.format(grandTotal);
+            if (placeOrderTotal) placeOrderTotal.textContent = currency.format(grandTotal);
         }
 
         checkoutRoot.querySelectorAll('input[name="delivery_zone"]').forEach((radio) => {
             radio.addEventListener("change", updateCourierTotals);
         });
 
-        const cartCouponInput = document.getElementById("cart-coupon-input");
-        const hiddenCheckoutCoupon = checkoutRoot.querySelector('input[name="coupon_code"]');
-        if (cartCouponInput && hiddenCheckoutCoupon) {
-            cartCouponInput.addEventListener("input", () => {
-                hiddenCheckoutCoupon.value = cartCouponInput.value.trim().toUpperCase();
-            });
-        }
-
         checkoutRoot.querySelectorAll("[data-saved-address-card]").forEach((card) => {
             card.addEventListener("click", () => {
                 const addrId = card.dataset.savedAddressCard;
                 checkoutRoot.querySelectorAll("[data-saved-address-card]").forEach((c) =>
-                    c.classList.toggle("is-selected", c === card)
+                    c.setAttribute("aria-pressed", String(c === card))
                 );
                 if (addrId === "custom") {
                     if (savedIdInput) savedIdInput.value = "";
@@ -1008,11 +1020,11 @@
                 grandTotal += lineTotal;
 
                 if (lineEl) {
-                    lineEl.textContent = "$" + lineTotal.toFixed(2);
+                    lineEl.textContent = currency.format(lineTotal);
                 }
             });
             if (grandTotalEl) {
-                grandTotalEl.textContent = "$" + grandTotal.toFixed(2);
+                grandTotalEl.textContent = currency.format(grandTotal);
             }
         }
 

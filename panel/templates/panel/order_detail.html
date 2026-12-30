@@ -2,7 +2,7 @@
 {% load panel_tags %}
 
 {% block content %}
-<div class="card" style="margin-bottom: 1.25rem;">
+<div class="card">
     <div class="card-header no-print">
         <h2>{{ order.order_number }}</h2>
         <div class="row-actions">
@@ -49,7 +49,7 @@
             </div>
         </div>
 
-        <form method="post" action="{% url 'panel:order-quick-status' order.pk %}" class="toolbar-row" style="padding: 1rem; border-radius: var(--radius-sm); background: var(--bg-muted); border: 1px solid var(--border); margin-bottom: 1rem;">
+        <form method="post" action="{% url 'panel:order-quick-status' order.pk %}" class="toolbar-row" style="padding: var(--gap); border-radius: var(--radius-sm); background: var(--bg-muted); border: 1px solid var(--border); margin-bottom: var(--gap);">
             {% csrf_token %}
             <div class="toolbar-filters">
                 <div class="filter-field">
@@ -119,7 +119,7 @@
             Ship to: {{ order.shipping_address }}, {{ order.shipping_city }} {% if order.shipping_phone %}({{ order.shipping_phone }}){% endif %}
             {% endif %}
         </div>
-        <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; font-size: 0.92rem;">
+        <div style="display: flex; gap: var(--gap); flex-wrap: wrap; align-items: center; font-size: 0.92rem;">
             <span>Subtotal: <strong>{{ order.subtotal_amount|default:order.total_amount|currency }}</strong></span>
             {% if order.discount_amount > 0 %}
             <span style="color: var(--success);">Discount: <strong>-{{ order.discount_amount|currency }}</strong></span>

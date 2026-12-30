@@ -4,7 +4,10 @@
 {% block content %}
 <section class="kpi-grid" aria-label="Key Performance Indicators">
     <article class="kpi-card">
-        <span class="kpi-label">Paid Revenue</span>
+        <span class="kpi-label">
+            Paid Revenue
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></svg>
+        </span>
         <span class="kpi-value">{{ order_stats.paid_revenue|currency }}</span>
         <span class="kpi-meta">{{ order_stats.active_pipeline|currency }} active order pipeline</span>
         <div class="kpi-pill-list">
@@ -13,7 +16,10 @@
     </article>
 
     <article class="kpi-card">
-        <span class="kpi-label">Orders by Status</span>
+        <span class="kpi-label">
+            Orders by Status
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Zm5 2V6a3 3 0 0 1 6 0v3"/></svg>
+        </span>
         <span class="kpi-value">{{ order_stats.total_orders }} <small class="kpi-value-sub">total</small></span>
         <div class="kpi-pill-list">
             <a href="{% url 'panel:order-list' %}?status=pending" class="kpi-pill kpi-pill-warning">Pending: <strong>{{ order_stats.pending_orders }}</strong></a>
@@ -25,18 +31,30 @@
     </article>
 
     <article class="kpi-card">
-        <span class="kpi-label">Users &amp; Roles</span>
-        <span class="kpi-value">{{ user_role_stats.total_users }} <small class="kpi-value-sub">accounts</small></span>
+        <span class="kpi-label">
+            Users &amp; Roles
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v1"/></svg>
+        </span>
+        <span class="kpi-value">{{ user_role_stats.total_users }} <small class="kpi-value-sub">account{{ user_role_stats.total_users|pluralize }}</small></span>
         <div class="kpi-pill-list">
+            {% if request.user.is_superuser or request.user.role == 'admin' %}
             <a href="{% url 'panel:user-list' %}?role=admin" class="kpi-pill kpi-pill-primary">Admin: <strong>{{ user_role_stats.admin_count }}</strong></a>
             <a href="{% url 'panel:user-list' %}?role=manager" class="kpi-pill kpi-pill-info">Manager: <strong>{{ user_role_stats.manager_count }}</strong></a>
             <a href="{% url 'panel:user-list' %}?role=staff" class="kpi-pill kpi-pill-neutral">Staff: <strong>{{ user_role_stats.staff_count }}</strong></a>
+            {% else %}
+            <span class="kpi-pill kpi-pill-primary">Admin: <strong>{{ user_role_stats.admin_count }}</strong></span>
+            <span class="kpi-pill kpi-pill-info">Manager: <strong>{{ user_role_stats.manager_count }}</strong></span>
+            <span class="kpi-pill kpi-pill-neutral">Staff: <strong>{{ user_role_stats.staff_count }}</strong></span>
+            {% endif %}
             <a href="{% url 'panel:customer-list' %}" class="kpi-pill kpi-pill-success">Customer: <strong>{{ user_role_stats.customer_count }}</strong></a>
         </div>
     </article>
 
     <article class="kpi-card">
-        <span class="kpi-label">Unsold Inventory</span>
+        <span class="kpi-label">
+            Unsold Inventory
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>
+        </span>
         <span class="kpi-value">{{ product_stats.unsold_value|currency }}</span>
         <span class="kpi-meta"><strong>{{ product_stats.unsold_units }}</strong> unsold unit{{ product_stats.unsold_units|pluralize }} across <strong>{{ product_stats.unsold_product_count }}</strong> product{{ product_stats.unsold_product_count|pluralize }}</span>
         <div class="kpi-pill-list">
@@ -48,7 +66,7 @@
 
 <div class="dashboard-grid">
     <div class="stack-col">
-        <section class="card">
+        <section class="table-card">
             <div class="card-header">
                 <h2>Recent Orders</h2>
                 <a href="{% url 'panel:order-list' %}" class="btn btn-secondary btn-sm">View All</a>

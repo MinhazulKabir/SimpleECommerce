@@ -1,0 +1,42 @@
+{% load panel_tags %}
+<div class="live-cart-status {% if not product.cart_qty %}hidden{% endif %}" data-product-cart-box="{{ product.pk }}">
+    <div class="live-cart-lines" data-cart-lines-list>
+        {% for cline in product.cart_lines %}
+        <div class="live-cart-size-row" data-cart-key="{{ cline.key }}">
+            {% if cline.selected_size %}
+            <span class="badge badge-neutral">Size {{ cline.selected_size }}</span>
+            {% else %}
+            <span class="cell-sub" style="margin: 0;">Qty</span>
+            {% endif %}
+            {% if request.user.is_authenticated and product.is_available %}
+            <div class="inline-cart-stepper">
+                <button
+                    type="button"
+                    class="qty-step-btn"
+                    data-inline-step="-1"
+                    data-cart-key="{{ cline.key }}"
+                    data-update-url="{% url 'store:cart-update' product.pk %}"
+                    aria-label="Decrease quantity in cart"
+                >&minus;</button>
+                <span class="qty-step-val">{{ cline.quantity }}</span>
+                <button
+                    type="button"
+                    class="qty-step-btn"
+                    data-inline-step="1"
+                    data-cart-key="{{ cline.key }}"
+                    data-update-url="{% url 'store:cart-update' product.pk %}"
+                    aria-label="Increase quantity in cart"
+                >+</button>
+            </div>
+            {% else %}
+            <strong>&times; {{ cline.quantity }}</strong>
+            {% endif %}
+            <strong>{{ cline.line_total|currency }}</strong>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="live-cart-summary-row">
+        <span>In Cart: <strong data-cart-qty>{{ product.cart_qty|default:0 }}</strong></span>
+        <span>Total: <strong data-cart-total>{{ product.cart_total|currency }}</strong></span>
+    </div>
+</div>

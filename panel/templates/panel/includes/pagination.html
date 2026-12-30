@@ -1,7 +1,7 @@
 {% if is_paginated %}
 <div class="pagination-bar">
     <span>
-        Page {{ page_obj.number }} of {{ paginator.num_pages }} &bull; {{ total_results }} total
+        Page {{ page_obj.number }} of {{ paginator.num_pages }} &bull; {{ paginator.count }} total
     </span>
     <div class="pagination-links">
         {% if page_obj.has_previous %}

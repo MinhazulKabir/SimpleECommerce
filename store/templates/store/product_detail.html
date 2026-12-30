@@ -4,51 +4,35 @@
 {% block store_title %}{{ product.name }} | AuroraStore{% endblock %}
 
 {% block store_content %}
-<div style="margin-bottom: 1rem;">
+<div>
     <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary btn-sm">&larr; Back to Products</a>
 </div>
 
-<section class="card" style="padding: 1.5rem;" data-product-scope>
+<section class="card product-detail" data-product-scope>
     <div class="product-detail-layout">
-        <div class="product-detail-image-box" style="position: relative;">
+        <div class="product-detail-image-box">
             <img src="{{ product|product_art }}" alt="{{ product.name }}">
+            {% include "store/includes/wishlist_button.html" %}
 
             {% if product.has_special_discount %}
-            <span class="product-discount-badge">-{{ product.discount_label }}</span>
+            <span class="product-discount-badge">{{ product.discount_label }}</span>
             {% endif %}
         </div>
 
-        <div style="display: flex; flex-direction: column; gap: 0.9rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-                <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
-                    <span class="badge badge-primary">{{ product.category.name }}</span>
-                    {% if product.is_out_of_stock %}
-                    <span class="badge badge-danger">Stock Out</span>
-                    {% elif product.is_low_stock %}
-                    <span class="badge badge-warning">Stock Out Soon ({{ product.stock }} left)</span>
-                    {% else %}
-                    <span class="badge badge-success">In Stock ({{ product.stock }} available)</span>
-                    {% endif %}
-                </div>
-
-                {% if request.user.is_authenticated %}
-                <form method="post" action="{% url 'store:wishlist-toggle' product.pk %}" data-wishlist-form style="margin: 0;">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button
-                        type="submit"
-                        class="btn btn-secondary btn-sm {% if product.is_wishlisted %}is-active{% endif %}"
-                        data-wishlist-btn
-                    >
-                        <span data-heart-icon style="color: var(--danger); font-size: 1rem;">{% if product.is_wishlisted %}&#9829;{% else %}&#9825;{% endif %}</span>
-                        Wishlist
-                    </button>
-                </form>
+        <div class="product-info">
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                <span class="badge badge-primary">{{ product.category.name }}</span>
+                {% if product.is_out_of_stock %}
+                <span class="badge badge-danger">Sold out</span>
+                {% elif product.is_low_stock %}
+                <span class="badge badge-warning">Only {{ product.stock }} left</span>
+                {% else %}
+                <span class="badge badge-success">In Stock ({{ product.stock }} available)</span>
                 {% endif %}
             </div>
 
             <div>
-                <h1 style="margin: 0; font-size: 1.65rem; font-weight: 800;">{{ product.name }}</h1>
+                <h1>{{ product.name }}</h1>
                 <span class="cell-sub">SKU: {{ product.sku }}</span>
             </div>
 
@@ -66,7 +50,6 @@
                 <span class="product-price" style="font-size: 1.85rem;">{{ product.effective_price|currency }}</span>
                 {% if product.has_special_discount %}
                 <span class="product-old-price" style="font-size: 1.05rem;">{{ product.price|currency }}</span>
-                <span class="badge badge-danger">{{ product.discount_label }}</span>
                 {% endif %}
             </div>
 
@@ -81,68 +64,18 @@
             </div>
             {% endif %}
 
-            {% if product.size_list %}
+            {% if product.size_list and product.is_available %}
             <div>
                 <div class="form-label" style="margin-bottom: 0.45rem;">Select Size / Option</div>
-                <div class="size-picker" data-size-picker>
-                    {% for size in product.size_list %}
-                    <button
-                        type="button"
-                        class="size-chip {% if forloop.first %}is-selected{% endif %}"
-                        data-size-choice="{{ size }}"
-                        style="padding: 0.38rem 0.8rem; font-size: 0.88rem;"
-                    >
-                        {{ size }}
-                    </button>
-                    {% endfor %}
-                </div>
+                {% include "store/includes/size_picker.html" %}
             </div>
             {% endif %}
 
-            <div class="live-cart-status {% if not product.cart_qty %}hidden{% endif %}" data-product-cart-box="{{ product.pk }}">
-                <div class="live-cart-lines" data-cart-lines-list>
-                    {% for cline in product.cart_lines %}
-                    <div class="live-cart-size-row" data-cart-key="{{ cline.key }}">
-                        {% if cline.selected_size %}
-                        <span class="badge badge-neutral">Size {{ cline.selected_size }}</span>
-                        {% else %}
-                        <span class="cell-sub" style="margin: 0;">Qty</span>
-                        {% endif %}
-                        {% if request.user.is_authenticated and product.is_available %}
-                        <div class="inline-cart-stepper">
-                            <button
-                                type="button"
-                                class="qty-step-btn"
-                                data-inline-step="-1"
-                                data-cart-key="{{ cline.key }}"
-                                data-update-url="{% url 'store:cart-update' product.pk %}"
-                                aria-label="Decrease quantity in cart"
-                            >&minus;</button>
-                            <span class="qty-step-val">{{ cline.quantity }}</span>
-                            <button
-                                type="button"
-                                class="qty-step-btn"
-                                data-inline-step="1"
-                                data-cart-key="{{ cline.key }}"
-                                data-update-url="{% url 'store:cart-update' product.pk %}"
-                                aria-label="Increase quantity in cart"
-                            >+</button>
-                        </div>
-                        {% else %}
-                        <strong>&times; {{ cline.quantity }}</strong>
-                        {% endif %}
-                        <strong>{{ cline.line_total|currency }}</strong>
-                    </div>
-                    {% endfor %}
-                </div>
-                <div class="live-cart-summary-row">
-                    <span>In Cart: <strong data-cart-qty>{{ product.cart_qty|default:0 }}</strong></span>
-                    <span>Line Total: <strong data-cart-total>{{ product.cart_total|currency }}</strong></span>
-                </div>
-            </div>
+            {% include "store/includes/cart_status.html" %}
 
-            {% if request.user.is_authenticated %}
-                {% if product.is_available %}
+            {% if not product.is_available %}
+                <div class="alert alert-danger">This product is currently out of stock.</div>
+            {% elif request.user.is_authenticated %}
                 <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem;">
                     <form method="post" action="{% url 'store:cart-add' product.pk %}" data-ajax-cart-form style="display: flex; gap: 0.55rem; flex: 1; min-width: 210px; margin: 0;">
                         {% csrf_token %}
@@ -169,9 +102,6 @@
                         <button type="submit" class="btn btn-buy-now btn-block">Buy Now</button>
                     </form>
                 </div>
-                {% else %}
-                <div class="alert alert-danger" style="margin: 0;">This product is currently out of stock.</div>
-                {% endif %}
             {% else %}
                 <div class="product-actions-row" style="max-width: 380px;">
                     <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary" data-open-auth="login">Add to Cart</a>
@@ -224,13 +154,13 @@
         <div class="card-body">
             {% if request.user.is_authenticated %}
                 {% if has_purchased %}
-                <form method="post" action="{% url 'store:product-review' product.pk %}" novalidate>
+                <form method="post" action="{% url 'store:product-review' product.pk %}" class="form-stack" novalidate>
                     {% csrf_token %}
-                    <div class="form-group" style="margin-bottom: 0.9rem;">
+                    <div class="form-group">
                         <label class="form-label" for="{{ review_form.rating.id_for_label }}">{{ review_form.rating.label }}</label>
                         {{ review_form.rating }}
                     </div>
-                    <div class="form-group" style="margin-bottom: 1rem;">
+                    <div class="form-group">
                         <label class="form-label" for="{{ review_form.comment.id_for_label }}">{{ review_form.comment.label }}</label>
                         {{ review_form.comment }}
                     </div>
@@ -256,8 +186,8 @@
 </section>
 
 {% if related_products %}
-<section style="margin-top: 1.75rem;">
-    <h2 style="margin: 0 0 1rem; font-size: 1.15rem; font-weight: 700;">More in {{ product.category.name }}</h2>
+<section class="related-products">
+    <h2>More in {{ product.category.name }}</h2>
     <div class="product-grid">
         {% for rel in related_products %}
         {% include "store/includes/product_card.html" with product=rel %}

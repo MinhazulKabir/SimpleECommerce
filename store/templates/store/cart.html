@@ -11,11 +11,11 @@
     <option value="Other Address">
 </datalist>
 
-<div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+<div class="store-heading">
     <div>
-        <h1 style="margin: 0; font-size: 1.5rem; font-weight: 800;">Shopping Cart &amp; Checkout</h1>
-        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.9rem;">
-            Adjust quantities, apply a coupon code, select your saved address &amp; delivery area, and place your order.
+        <h1>Shopping Cart &amp; Checkout</h1>
+        <p>
+            Review your items and choose a delivery address.
         </p>
     </div>
     <a href="{% url 'store:home' %}#catalog" class="btn btn-secondary">&larr; Continue Shopping</a>
@@ -81,6 +81,7 @@
                                     <input
                                         type="number"
                                         name="quantity"
+                                        aria-label="Quantity for {{ line.product.name }}"
                                         value="{{ line.quantity }}"
                                         min="0"
                                         max="{{ line.product.stock }}"
@@ -129,9 +130,11 @@
                         name="coupon_code"
                         id="cart-coupon-input"
                         value="{{ pricing.coupon_code }}"
-                        placeholder="Enter coupon code (e.g. SAVE10)"
+                        aria-label="Coupon code"
+                        placeholder="Enter coupon code"
+                        maxlength="40"
                         class="form-input"
-                        style="flex: 1; min-width: 190px;"
+                        style="flex: 1; min-width: 130px;"
                     >
                     <button type="submit" class="btn btn-primary">Apply Coupon</button>
                 </form>
@@ -147,33 +150,34 @@
 
     <section class="card" id="checkout-form-panel">
         <div class="card-header">
-            <h2>Delivery &amp; Payment Summary</h2>
+            <h2>Delivery &amp; Payment</h2>
             <a href="{% url 'store:profile' %}" class="btn btn-secondary btn-sm">Manage Addresses</a>
         </div>
         <div class="card-body">
             {% if saved_addresses %}
-            <div style="margin-bottom: 1rem;">
-                <div class="form-label" style="margin-bottom: 0.45rem;">Your Saved Addresses (Click to Auto-Fill)</div>
+            <div class="section-note">
+                <div class="form-label" style="margin-bottom: 0.45rem;">Choose a saved address</div>
                 <div class="saved-address-grid">
                     {% for addr in saved_addresses %}
-                    <div
-                        class="saved-address-card {% if checkout_form.saved_address_id.value|stringformat:'s' == addr.pk|stringformat:'s' %}is-selected{% endif %}"
+                    <button type="button" class="saved-address-card"
+                        aria-pressed="{% if checkout_form.saved_address_id.value|stringformat:'s' == addr.pk|stringformat:'s' %}true{% else %}false{% endif %}"
                         data-saved-address-card="{{ addr.pk }}"
                     >
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
+                        <span style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
                             <strong style="font-size: 0.9rem;">{{ addr.label }}</strong>
                             <span class="badge {% if addr.is_inside_dhaka %}badge-primary{% else %}badge-warning{% endif %}">
                                 {% if addr.is_inside_dhaka %}Dhaka{% else %}Outside{% endif %}
                             </span>
-                        </div>
+                        </span>
                         <span class="cell-sub" style="margin: 0;">{{ addr.address_line|truncatechars:60 }}</span>
                         <span class="cell-sub" style="margin: 0;">{{ addr.city }}{% if addr.phone %} &bull; {{ addr.phone }}{% endif %}</span>
-                    </div>
+                    </button>
                     {% endfor %}
-                    <div class="saved-address-card" data-saved-address-card="custom">
+                    <button type="button" class="saved-address-card" data-saved-address-card="custom"
+                        aria-pressed="{% if checkout_form.saved_address_id.value %}false{% else %}true{% endif %}">
                         <strong style="font-size: 0.9rem;">+ Different Address</strong>
                         <span class="cell-sub" style="margin: 0;">Enter another delivery address below</span>
-                    </div>
+                    </button>
                 </div>
             </div>
             {% endif %}
@@ -182,6 +186,8 @@
                 {% csrf_token %}
                 {{ checkout_form.saved_address_id }}
                 {{ checkout_form.coupon_code.as_hidden }}
+                {% for error in checkout_form.saved_address_id.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+                {% for error in checkout_form.coupon_code.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
 
                 <div class="form-grid">
                     <div class="form-group">
@@ -223,16 +229,19 @@
                             </label>
                             {% endfor %}
                         </div>
+                        {% for error in checkout_form.delivery_zone.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
                     </div>
 
                     <div class="form-group form-group-full">
                         <label class="form-label" for="{{ checkout_form.save_address_label.id_for_label }}">{{ checkout_form.save_address_label.label }}</label>
                         {{ checkout_form.save_address_label }}
+                        {% for error in checkout_form.save_address_label.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
                     </div>
 
                     <div class="form-group form-group-full">
                         <label class="form-label" for="{{ checkout_form.notes.id_for_label }}">{{ checkout_form.notes.label }}</label>
                         {{ checkout_form.notes }}
+                        {% for error in checkout_form.notes.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
                     </div>
                 </div>
 
@@ -257,7 +266,7 @@
                     </div>
                 </div>
 
-                <div class="form-actions" style="margin-top: 1.25rem;">
+                <div class="form-actions">
                     <button type="submit" class="btn btn-buy-now btn-block">
                         Place Order (<span id="place-order-total">{{ pricing.grand_total|currency }}</span>)
                     </button>

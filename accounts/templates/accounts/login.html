@@ -13,9 +13,9 @@
             </div>
         </div>
 
-        <div class="auth-tabs" role="tablist">
-            <a href="{% url 'accounts:login' %}" class="auth-tab is-active">Sign In</a>
-            <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="auth-tab">Register Customer</a>
+        <div class="auth-tabs">
+            <a href="{% url 'accounts:login' %}" class="auth-tab is-active" aria-current="page">Sign In</a>
+            <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="auth-tab">Register</a>
         </div>
 
         {% if messages %}
@@ -30,7 +30,7 @@
         {% endif %}
 
         {% if form.non_field_errors %}
-        <div class="alert alert-danger" role="alert" style="margin-bottom: 1rem;">
+        <div class="alert alert-danger section-note" role="alert">
             <div>
                 {% for error in form.non_field_errors %}
                 <div>{{ error }}</div>
@@ -39,13 +39,13 @@
         </div>
         {% endif %}
 
-        <form method="post" novalidate>
+        <form method="post" class="form-stack" novalidate>
             {% csrf_token %}
             {% if next %}
             <input type="hidden" name="next" value="{{ next }}">
             {% endif %}
 
-            <div class="form-group" style="margin-bottom: 1rem;">
+            <div class="form-group">
                 <label class="form-label" for="{{ form.username.id_for_label }}">
                     {{ form.username.label }}
                 </label>
@@ -55,7 +55,7 @@
                 {% endfor %}
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.35rem;">
+            <div class="form-group">
                 <label class="form-label" for="{{ form.password.id_for_label }}">
                     {{ form.password.label }}
                 </label>
@@ -73,7 +73,7 @@
 
         <div class="auth-footer-note">
             <a href="{% url 'store:home' %}">&larr; Back to Storefront</a>
-            <a href="{% url 'accounts:register' %}">New here? Create Customer Account</a>
+            <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a>
         </div>
     </section>
 </main>

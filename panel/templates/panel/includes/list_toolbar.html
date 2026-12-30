@@ -1,5 +1,6 @@
 <div class="toolbar-card">
     <form method="get" class="toolbar-row">
+        {% if request.GET.per_page %}<input type="hidden" name="per_page" value="{{ current_per_page }}">{% endif %}
         <div class="toolbar-filters">
             <div class="filter-field filter-search">
                 <label for="toolbar-search">Search</label>
@@ -35,15 +36,15 @@
                 </select>
             </div>
             {% endif %}
-
+        </div>
+        <div class="toolbar-actions">
             <button type="submit" class="btn btn-secondary">Apply</button>
             {% if has_active_filters %}
             <a href="?" class="btn btn-secondary">Reset</a>
             {% endif %}
+            {% if create_url_name %}
+            <a href="{% url create_url_name %}" class="btn btn-primary">+ {{ create_label }}</a>
+            {% endif %}
         </div>
-
-        {% if create_url_name %}
-        <a href="{% url create_url_name %}" class="btn btn-primary">+ {{ create_label }}</a>
-        {% endif %}
     </form>
 </div>

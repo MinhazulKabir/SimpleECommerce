@@ -54,13 +54,13 @@
                 </a>
 
                 {% if cart_lines is not None and not checkout_form %}
-                <button type="button" class="btn btn-secondary btn-sm" data-open-cart>
-                    <span>Cart</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-cart aria-controls="cart-drawer" aria-label="Shopping cart" aria-haspopup="dialog">
+                    {% include "store/includes/cart_icon.html" %}<span class="cart-label">Cart</span>
                     <span class="count-pill" data-cart-count>{{ cart_count|default:0 }}</span>
                 </button>
                 {% else %}
-                <a href="{% url 'store:cart' %}" class="btn btn-secondary btn-sm">
-                    <span>Cart</span>
+                <a href="{% url 'store:cart' %}" class="btn btn-secondary btn-sm" aria-label="Shopping cart">
+                    {% include "store/includes/cart_icon.html" %}<span class="cart-label">Cart</span>
                     <span class="count-pill" data-cart-count>{{ cart_count|default:0 }}</span>
                 </a>
                 {% endif %}
@@ -111,7 +111,7 @@
 </header>
 
 <main class="store-container">
-    <div id="live-toast-stack" class="messages-stack" aria-live="polite">
+    <div class="messages-stack" aria-live="polite">
         {% if messages %}
             {% for message in messages %}
             <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
@@ -124,6 +124,8 @@
 
     {% block store_content %}{% endblock %}
 </main>
+
+<div id="live-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
 <footer class="store-footer">
     AuroraStore &bull; Online Shopping &amp; Order Management

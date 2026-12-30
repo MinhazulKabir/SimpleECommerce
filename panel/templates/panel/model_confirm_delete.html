@@ -12,18 +12,18 @@
         <p style="margin-top: 0;">
             Are you sure you want to permanently delete this {{ model_label|default:"record"|lower }}?
         </p>
-        <div class="detail-stat" style="margin-bottom: 1.25rem;">
+        <div class="detail-stat section-note">
             <div class="detail-stat-label">{{ model_label|default:"Record" }}</div>
             <div class="detail-stat-value">{{ object }}</div>
         </div>
         {% if delete_warning %}
-        <div class="alert alert-warning" role="alert" style="margin-bottom: 1.25rem;">
+        <div class="alert alert-warning section-note" role="alert">
             <span>{{ delete_warning }}</span>
         </div>
         {% endif %}
         <form method="post">
             {% csrf_token %}
-            <div class="form-actions" style="margin-top: 1rem;">
+            <div class="form-actions">
                 {% if back_url_name %}
                 <a href="{% url back_url_name %}" class="btn btn-secondary">Cancel</a>
                 {% endif %}
